@@ -1,0 +1,167 @@
+{
+ "schema_version": "1.0.0",
+ "asof": "2026-12-17",
+ "last_run": "2026-12-17T14:20:27Z",
+ "sources": {
+  "baa10y": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-15",
+   "lag_days": 2,
+   "fails": 0,
+   "note": ""
+  },
+  "brent": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-10",
+   "lag_days": 7,
+   "fails": 0,
+   "note": ""
+  },
+  "cpi": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-11-01",
+   "lag_days": 46,
+   "fails": 0,
+   "note": ""
+  },
+  "dgs10": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-15",
+   "lag_days": 2,
+   "fails": 0,
+   "note": ""
+  },
+  "dgs2": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-15",
+   "lag_days": 2,
+   "fails": 0,
+   "note": ""
+  },
+  "fedfunds": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-11-01",
+   "lag_days": 46,
+   "fails": 0,
+   "note": ""
+  },
+  "gold_pink": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-11-01",
+   "lag_days": 46,
+   "fails": 0,
+   "note": ""
+  },
+  "hy_oas": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-15",
+   "lag_days": 2,
+   "fails": 0,
+   "note": ""
+  },
+  "icsa": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-12",
+   "lag_days": 5,
+   "fails": 0,
+   "note": ""
+  },
+  "indpro": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-10-01",
+   "lag_days": 77,
+   "fails": 0,
+   "note": ""
+  },
+  "nfci": {
+   "ok": false,
+   "status": "failed",
+   "last_obs": null,
+   "lag_days": null,
+   "fails": 1,
+   "note": "no stored data; fetch failed: EconError: ReadTimeout: HTTPSConnectionPool(host='api.stlouisfed.org', port=443): Read timed out. (read ti"
+  },
+  "oecd_cli": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-11-01",
+   "lag_days": 46,
+   "fails": 0,
+   "note": ""
+  },
+  "oil_pink": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-11-01",
+   "lag_days": 46,
+   "fails": 0,
+   "note": ""
+  },
+  "payems": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-11-01",
+   "lag_days": 46,
+   "fails": 0,
+   "note": ""
+  },
+  "sp500": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-16",
+   "lag_days": 1,
+   "fails": 0,
+   "note": ""
+  },
+  "t10y2y": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-16",
+   "lag_days": 1,
+   "fails": 0,
+   "note": ""
+  },
+  "unrate": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-11-01",
+   "lag_days": 46,
+   "fails": 0,
+   "note": ""
+  },
+  "usd_broad": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-10",
+   "lag_days": 7,
+   "fails": 0,
+   "note": ""
+  },
+  "vix": {
+   "ok": true,
+   "status": "ok",
+   "last_obs": "2026-12-15",
+   "lag_days": 2,
+   "fails": 0,
+   "note": ""
+  },
+  "wti": {
+   "ok": true,
+   "status": "degraded",
+   "last_obs": "2026-12-10",
+   "lag_days": 7,
+   "fails": 0,
+   "note": "range"
+  }
+ }
+}
