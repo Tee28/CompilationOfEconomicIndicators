@@ -7,3 +7,4 @@
 - 2026-11-24 | Owner | G1 | P2 outward actions: write cron/deploy workflow files and test locally only; no push, no Pages enable, no new secrets this round
 - 2026-11-24 | Owner | - | Owner added Bash(git status *) and Bash(git diff *) to .claude/settings.json allow list for /wrap
 - 2026-11-24 | Owner | - | Owner asked to push all work for multi-machine use; pushed commit 1ce9a4d to new branch p2-live-slice (not main, so cron/deploy stay inactive per local-only decision)
+- 2026-12-17 | Owner | - | DATA_REPO_TOKEN secret exists in GitHub; id case = lower_snake (rules/registries.md to be aligned, resolves N002); keep medium-horizon p_up as secondary field next to return band; merge p2-live-slice into main if tests pass (local merge only); do NOT push yet

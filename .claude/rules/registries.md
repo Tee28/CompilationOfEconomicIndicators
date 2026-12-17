@@ -7,8 +7,7 @@ paths:
 # Registries, rulebook, content (YAML)
 
 - YAML is validated by the PostToolUse hook after every edit; fix reported errors immediately.
-- IDs are stable and UPPER_SNAKE for indicators/composites (`US_UNRATE_3M_CHG`), lowercase for sources and
-  markets. Renaming an ID breaks the ledger: add a new one and deprecate the old (`deprecated: <date>`).
+- IDs are stable and lower_snake everywhere (`us_unrate_3m_chg`; Owner decision 2026-12-17). Renaming an ID breaks the ledger: add a new one and deprecate the old (`deprecated: <date>`).
 - config/sources.yaml: every source has license class + attribution text + key env + budget + fallback.
 - config/hooks.json (JSON - hooks are stdlib-only): token guard, `owners`, `spawn`. Changing ownership is a
   main-thread decision; log it with `python econ.py log decision`.
