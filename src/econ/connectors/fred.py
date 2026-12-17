@@ -14,6 +14,9 @@ from .base import Budget, get_text
 URL = "https://api.stlouisfed.org/fred/series/observations"
 VINTAGE_FREQS = {"M", "W", "Q"}
 VINTAGE_FROM = "2010-01-01"
+# NFCI is re-estimated over its whole history every week: ALFRED returns ~1000 vintages x ~13k rows -> read timeout.
+# Fetch latest values only; the store still keeps each fetch as a new dated row (as-of via fetched_at).
+LATEST_ONLY = {"NFCI"}
 PAGE = 100000
 
 
@@ -45,7 +48,7 @@ def parse(js: dict, vintage: bool) -> pd.DataFrame:
 
 
 def fetch(spec, since, budget: Budget) -> pd.DataFrame:
-    vintage = spec.freq in VINTAGE_FREQS
+    vintage = spec.freq in VINTAGE_FREQS and spec.series not in LATEST_ONLY
     key = api_key()
     out, offset = [], 0
     while True:

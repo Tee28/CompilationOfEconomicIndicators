@@ -101,6 +101,16 @@ def test_fred_vintages_stored_as_revisions(routes, paths, monkeypatch):
     assert new.loc[new["date"] == "2024-02-01", "value"].iloc[0] == pytest.approx(310.4)
 
 
+def test_fred_nfci_fetched_latest_only_no_alfred_vintages(routes, paths, monkeypatch):
+    """NFCI is re-estimated weekly over its whole history; an ALFRED all-vintages query times out."""
+    table, seen = routes
+    monkeypatch.setenv("FRED_API_KEY", "SECRETKEY123456")
+    table["NFCI"] = Resp((FX / "fred_dgs10.json").read_text())
+    out = connectors.fetch_all(registry.load(), paths, "2026-11-24", ids=["nfci"])
+    assert out[0].status == "ok"
+    assert "realtime_start" not in seen[0] and "series_id=NFCI" in seen[0]
+
+
 def test_fred_missing_key_is_skipped(routes, paths, monkeypatch):
     monkeypatch.delenv("FRED_API_KEY", raising=False)
     out = connectors.fetch_all(registry.load(), paths, "2026-11-24", ids=["dgs10"])

@@ -39,7 +39,7 @@ Find code here instead of Glob/Grep over the repo. Architecture and decisions: d
 ## tests
 
 - `tests/conftest.py` Test isolation: every test that needs a repo gets a temporary ECON_ROOT with a copy of config/. · root, run_hook, run_cli, synth_frame, synth_store
-- `tests/connectors/test_connectors.py` Offline connector tests: http.get is monkeypatched with fixtures; no network, no real keys. · 11 tests · Resp, make_xlsx, routes, paths, spec_of
+- `tests/connectors/test_connectors.py` Offline connector tests: http.get is monkeypatched with fixtures; no network, no real keys. · 12 tests · Resp, make_xlsx, routes, paths, spec_of
 - `tests/test_composites.py` Composites engine: as-of safety (truncation + vintage tests), renormalisation, labels, license rule, CLI. · 18 tests · specs, cfg, members, full
 - `tests/test_core.py`  · 8 tests
 - `tests/test_e2e_slice.py` Offline e2e of the live slice (synthetic store) + lint of the GitHub workflows. · 8 tests · econ, dry_run_out, load
