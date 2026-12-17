@@ -48,7 +48,7 @@ Find code here instead of Glob/Grep over the repo. Architecture and decisions: d
 - `tests/test_hooks.py`  · 11 tests
 - `tests/test_ledger.py` Ledger: append idempotent, score appends outcome lines, verify catches any rewrite, health.json. · 6 tests
 - `tests/test_models.py` Models + backtest: no look-ahead (truncation, vintage labels, real-time consistency), skill/tests, contract. · 17 tests · ctx_origin
-- `tests/test_publish.py` Publish: golden narrative, license gate, schema validation of site JSON, offline e2e `update --dry-run`. · 22 tests · hf, built
+- `tests/test_publish.py` Publish: golden narrative, license gate, schema validation of site JSON, offline e2e `update --dry-run`. · 23 tests · hf, built
 - `tests/test_registry_store.py` Registry, vintage store and transforms (offline, tmp_path). · 12 tests
 - `tests/test_schemas.py` Contract tests: fixtures validate, license gate holds, CLI stubs fail cleanly. · 10 tests · load
 - `tests/test_work.py` Work ledger, gates, KB, context, audit and codemap - through the CLI like agents use them. · 11 tests

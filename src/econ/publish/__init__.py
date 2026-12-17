@@ -88,13 +88,19 @@ def build_files(asof, paths: Paths | None = None, runs=None, comps=None, config_
     ccfg = comp_mod.load(config_dir, specs)
     comps = {c.id: c for c in (comps if comps is not None else comp_mod.compute(asof, paths, config_dir))}
     runs = runs if runs is not None else models.forecast_all(asof, paths)
-    runs = [r for r in runs if r.horizons]
+    hold = set(cfg("publish.hold", None) or [])
+    runs = [r for r in runs if r.horizons and r.market not in hold]
     if not runs:
         raise EconError("nothing to publish: no market produced a forecast (store empty?)")
     mcfg = mspec.load(config_dir, specs, set(ccfg.composites))
     ph = narrative.phrases()
     pages = {r.market: _market_page(r, asof, specs, ccfg, mcfg, comps, paths, ph) for r in runs}
-    files = {"overview": _dump(_overview(runs, pages, comps, ccfg, asof, ph))}
+    # Composites that only feed held markets stay off the overview too (they would leak the held market's names).
+    fams = list(mcfg.models.values())
+    open_feats = {f for m in fams if not set(m.markets) <= hold for f in m.features}
+    held_only = {f for m in fams if set(m.markets) <= hold for f in m.features} - open_feats
+    shown = {k: c for k, c in comps.items() if k not in held_only}
+    files = {"overview": _dump(_overview(runs, pages, shown, ccfg, asof, ph))}
     files.update({m: _dump(p) for m, p in pages.items()})
     bad = [w for b in files.values() for w in narrative.banned(b.decode("utf-8"), ph)]
     if bad:

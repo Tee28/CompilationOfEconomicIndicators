@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from econ import publish as publish_mod
 from econ import registry
 from econ.common import Paths
 from econ.publish import GateError, build, narrative, scan
@@ -105,8 +106,20 @@ def test_banned_words_absent_from_all_templates():
 def built(synth_store, tmp_path_factory):
     out = tmp_path_factory.mktemp("site")
     paths = Paths(data=synth_store.data, ledger=out / "ledger", site=out / "data")
-    man = build("2026-11-20", paths)
+    with pytest.MonkeyPatch.context() as mp:  # contract tests cover every market, incl. ones on publish.hold
+        real = publish_mod.cfg
+        mp.setattr(publish_mod, "cfg", lambda p, d=None, *a, **k: [] if p == "publish.hold" else real(p, d, *a, **k))
+        man = build("2026-11-20", paths)
     return paths, man
+
+
+def test_publish_hold_keeps_market_off_the_site(synth_store, tmp_path):
+    paths = Paths(data=synth_store.data, ledger=tmp_path / "ledger", site=tmp_path / "data")
+    man = build("2026-11-20", paths)  # default config: publish.hold = [btc]
+    names = {f.name.split(".")[0] for f in man.files}
+    assert "btc" not in names and {"overview", "global_macro", "us_equities", "gold", "oil"} <= names
+    ov = json.loads(next(p for p in paths.site.glob("overview.*.json")).read_text(encoding="utf-8"))
+    assert "btc" not in json.dumps(ov)
 
 
 def test_published_json_validates_and_hashes(built):
@@ -170,7 +183,10 @@ def test_size_budget_fails_build(synth_store, tmp_path, monkeypatch):
 
 def test_build_is_deterministic(built, synth_store, tmp_path):
     paths, man = built
-    again = build("2026-11-20", Paths(data=synth_store.data, site=tmp_path / "d2"))
+    with pytest.MonkeyPatch.context() as mp:  # same (hold-free) config as the `built` fixture
+        real = publish_mod.cfg
+        mp.setattr(publish_mod, "cfg", lambda p, d=None, *a, **k: [] if p == "publish.hold" else real(p, d, *a, **k))
+        again = build("2026-11-20", Paths(data=synth_store.data, site=tmp_path / "d2"))
     assert [f.hash for f in again.files] == [f.hash for f in man.files]
 
 
@@ -186,8 +202,9 @@ def test_update_dry_run_out_dir(synth_store, tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert len(r.stdout.splitlines()) <= 40
     site = tmp_path / "web" / "public" / "data"
-    assert (site / "manifest.json").exists() and len(list(site.glob("*.json"))) == 7
-    assert len(list(site.glob("btc.*.json"))) == 1
+    # manifest + overview + 4 published markets; btc is on publish.hold (Owner hold 2026-12-18) - raise to 7 / 1 btc page when lifted
+    assert (site / "manifest.json").exists() and len(list(site.glob("*.json"))) == 6
+    assert len(list(site.glob("btc.*.json"))) == 0
     assert not (tmp_path / "ledger").exists() or not any((tmp_path / "ledger").rglob("*.jsonl"))
     for step in ("fetch", "compute", "forecast", "ledger", "publish"):
         assert re.search(rf"^\s+{step}\s+(ok|degraded)", r.stdout, re.M), r.stdout
