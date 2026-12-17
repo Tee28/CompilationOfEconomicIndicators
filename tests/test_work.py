@@ -100,3 +100,10 @@ def test_repo_audit_and_codemap_are_clean():
         r = subprocess.run([sys.executable, str(REPO / "econ.py"), *args], cwd=REPO, capture_output=True, text=True,
                            encoding="utf-8", env={**__import__("os").environ, "ECON_NO_VENV": "1", "PYTHONUTF8": "1"})
         assert r.returncode == 0, r.stdout
+
+
+def test_codemap_ignores_generated_web_types():
+    """web/src/types is gitignored/generated: CODEMAP must not list it, or a fresh CI checkout looks stale."""
+    from econ import codemap
+
+    assert "web/src/types/" not in codemap.render()

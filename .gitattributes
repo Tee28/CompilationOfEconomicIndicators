@@ -1,0 +1,2 @@
+# Fixture hashes (tests/fixtures/site/manifest.json) are computed over LF bytes: keep LF on Windows checkouts too.
+tests/fixtures/** text eol=lf

@@ -8,3 +8,5 @@
 - 2026-11-24 | Owner | - | Owner added Bash(git status *) and Bash(git diff *) to .claude/settings.json allow list for /wrap
 - 2026-11-24 | Owner | - | Owner asked to push all work for multi-machine use; pushed commit 1ce9a4d to new branch p2-live-slice (not main, so cron/deploy stay inactive per local-only decision)
 - 2026-12-17 | Owner | - | DATA_REPO_TOKEN secret exists in GitHub; id case = lower_snake (rules/registries.md to be aligned, resolves N002); keep medium-horizon p_up as secondary field next to return band; merge p2-live-slice into main if tests pass (local merge only); do NOT push yet
+- 2026-12-17 | Owner | - | Correction: DATA_REPO_TOKEN secret does NOT exist yet (earlier answer was wrong). Pages enabled (Source=GitHub Actions). main not pushed yet.
+- 2026-12-17 | Owner | - | Owner: DATA_REPO_TOKEN created; main pushed (abe7454) to activate cron/deploy; first update-data workflow_dispatch next
