@@ -113,7 +113,7 @@ def test_published_json_validates_and_hashes(built):
     paths, man = built
     Manifest.model_validate_json((paths.site / "manifest.json").read_text(encoding="utf-8"))
     names = {f.name.split(".")[0] for f in man.files}
-    assert names == {"overview", "global_macro", "us_equities", "gold", "oil"}
+    assert names == {"overview", "global_macro", "us_equities", "gold", "oil", "btc"}
     import hashlib
 
     for f in man.files:
@@ -138,6 +138,10 @@ def test_license_gate_internal_has_no_values(built):
     for c in ov["composites"]:
         if c["license"] == "internal":
             assert c["level"] is None
+    btc = json.loads(next(paths.site.glob("btc.*.json")).read_text(encoding="utf-8"))  # T014: btc_usd, btc_liquidity
+    hidden = {s["id"]: s for s in btc["series"] if s["license"] == "internal"}
+    assert {"btc_usd", "btc_liquidity"} <= set(hidden)
+    assert all(s["values"] == [] and s["dates"] == [] for s in hidden.values())
 
 
 def test_scan_catches_tampered_file(built, tmp_path):
@@ -182,7 +186,8 @@ def test_update_dry_run_out_dir(synth_store, tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert len(r.stdout.splitlines()) <= 40
     site = tmp_path / "web" / "public" / "data"
-    assert (site / "manifest.json").exists() and len(list(site.glob("*.json"))) == 6
+    assert (site / "manifest.json").exists() and len(list(site.glob("*.json"))) == 7
+    assert len(list(site.glob("btc.*.json"))) == 1
     assert not (tmp_path / "ledger").exists() or not any((tmp_path / "ledger").rglob("*.jsonl"))
     for step in ("fetch", "compute", "forecast", "ledger", "publish"):
         assert re.search(rf"^\s+{step}\s+(ok|degraded)", r.stdout, re.M), r.stdout
@@ -209,3 +214,91 @@ def test_update_empty_store_fails_softly(tmp_path):
     res = run("2026-11-20", Paths(data=tmp_path / "empty", out_dir=tmp_path), dry_run=True)
     assert res["code"] == 1
     assert res["steps"]["publish"]["status"] in ("failed", "skipped")
+
+# ------------------------------------------------------------------ btc (T017)
+BTC_DRV = [Driver(indicator="btc_onchain_valuation", label_vi="x", contribution=0.2, direction="up"),
+           Driver(indicator="btc_sentiment", label_vi="y", contribution=-0.1, direction="down")]
+
+
+def test_btc_medium_is_band_with_secondary_p_up_and_low_note():
+    t = narrative.horizon_text("btc", hf("medium", 0.62, "Low", (-0.3, 0.1, 0.6), BTC_DRV), "2026-11-24", PH)
+    assert "-30.0% (p10) đến +60.0% (p90), trung vị +10.0%" in t
+    assert "lệch về phía tăng" in t and "lệch về phía giảm" not in t
+    assert "xác suất giá tăng trong 6-12 tháng tới là 62%, không phải kết luận chính" in t
+    assert PH["btc"]["low_confidence"] in t and t.index("(p10)") < t.index("62%")
+    assert PH["btc_drivers"]["btc_onchain_valuation"] in t and "{" not in t and not narrative.banned(t, PH)
+
+
+def test_btc_medium_negative_sign_consistency():
+    t = narrative.horizon_text("btc", hf("medium", 0.4, "Low", (-0.6, -0.1, 0.3), BTC_DRV), "2026-11-24", PH)
+    assert "trung vị -10.0%" in t and "lệch về phía giảm" in t and "lệch về phía tăng" not in t
+
+
+def test_btc_short_has_p_up_and_driver_direction_from_sign():
+    down = [Driver(indicator="btc_sentiment", label_vi="y", contribution=-0.4, direction="down")]
+    t = narrative.horizon_text("btc", hf("short", 0.3, "Low", drivers=down), "2026-11-24", PH)
+    assert "30%" in t and PH["prob_phrase"]["b30_45"] in t and PH["btc"]["low_confidence"] in t
+    assert PH["btc_drivers"]["btc_sentiment"] + " đang gây áp lực giảm." in t
+    med = narrative.horizon_text("btc", hf("short", 0.7, "Med", drivers=BTC_DRV), "2026-11-24", PH)
+    assert PH["btc"]["low_confidence"] not in med
+
+
+def test_btc_page_footers_by_source_and_risk_notes():
+    hs = [hf("short")]
+    full = narrative.page_text("btc", hs, "2026-11-24", PH, {"alternative_me", "coinmetrics", "fred"})
+    for k in ("alternative_me", "coinmetrics", "fred"):
+        assert PH["footer"][k] in full
+    assert PH["risk"]["crypto"] in full and PH["risk"]["btc_cycle"] in full and PH["disclaimer"] in full
+    part = narrative.page_text("btc", hs, "2026-11-24", PH, {"coinmetrics"})
+    assert PH["footer"]["coinmetrics"] in part and PH["footer"]["alternative_me"] not in part
+    assert PH["footer"]["fred"] not in part
+    other = narrative.page_text("gold", hs, "2026-11-24", PH)  # existing markets unchanged
+    assert PH["footer"]["fred"] in other and PH["risk"]["crypto"] not in other
+
+
+def test_btc_published_page_contract_and_license(built):
+    paths, _ = built
+    raw = next(paths.site.glob("btc.*.json")).read_text(encoding="utf-8")
+    page = MarketPage.model_validate_json(raw)
+    assert page.market == "btc" and {h.key for h in page.horizons} == {"short", "medium"}
+    assert page.schema_version == "1.1.0"
+    med = next(h for h in page.horizons if h.key == "medium")
+    assert "(p10)" in med.narrative_vi and PH["btc"]["long_secondary"].split("{")[0] in med.narrative_vi
+    for k in ("alternative_me", "coinmetrics"):
+        assert PH["footer"][k] in page.narrative_vi
+    assert PH["risk"]["crypto"] in page.narrative_vi
+    specs = registry.load()
+    for iid in ("btc_usd", "stable_supply"):
+        assert specs[iid].license_class == "internal"
+    by = {s.id: s for s in page.series}
+    assert by["btc_usd"].values == [] and by["btc_usd"].dates == []
+    assert "stable_supply" not in by and "stable_supply" not in raw
+    assert by["btc_liquidity"].values == []  # composite fed by stable_supply stays level-free
+    # sign consistency: text vs published numbers
+    for h in page.horizons:
+        if h.key == "medium":
+            assert (f"{h.return_band.p50 * 100:+.1f}%" in h.narrative_vi)
+        else:
+            assert narrative.pct(h.p_up) in h.narrative_vi
+
+
+def test_btc_license_scan_catches_leaks(built, tmp_path):
+    paths, _ = built
+    site = tmp_path / "s"
+    shutil.copytree(paths.site, site)
+    f = next(site.glob("btc.*.json"))
+    js = json.loads(f.read_text(encoding="utf-8"))
+    for s in js["series"]:
+        if s["id"] == "btc_usd":
+            s["values"], s["dates"] = [60000.0], ["2026-01-01"]
+    f.write_text(json.dumps(js), encoding="utf-8")
+    assert any("btc_usd" in p for p in scan(site))
+
+
+def test_btc_overview_summary(built):
+    paths, _ = built
+    ov = Overview.model_validate_json(next(paths.site.glob("overview.*.json")).read_text(encoding="utf-8"))
+    m = next(x for x in ov.markets if x.id == "btc")
+    assert m.page == "/btc" and m.confidence_medium == "Low"
+    assert all(c.level is None for c in ov.composites if c.license == "internal")
+

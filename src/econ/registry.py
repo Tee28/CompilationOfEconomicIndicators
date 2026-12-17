@@ -22,7 +22,8 @@ class IndicatorSpec(BaseModel):
     transform: Literal["level", "diff", "log_diff", "yoy", "zscore"] = "level"
     unit: str = ""
     license_class: Literal["open", "attributed", "internal"]
-    markets: list[Literal["global_macro", "us_equities", "gold", "oil"]] = Field(min_length=1)
+    markets: list[Literal["global_macro", "us_equities", "gold", "oil", "btc"]] = Field(min_length=1)
+    allow_negative: bool = False  # True: negative values are legitimate (centered index, oil 2020) -> skip range warn
     attribution: str = ""  # filled from the source entry
 
 

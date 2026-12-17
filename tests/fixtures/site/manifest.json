@@ -1,5 +1,5 @@
 {
- "schema_version": "1.0.0",
+ "schema_version": "1.1.0",
  "data_asof": "2026-11-21",
  "generated_at": "2026-11-22T00:17:00Z",
  "files": [
@@ -24,9 +24,14 @@
    "bytes": 1925
   },
   {
-   "name": "overview.af4f4dd1.json",
-   "hash": "af4f4dd1fff85d881320b0ea6852a709dd6c81449f109d5c75b12186a7ce0b45",
-   "bytes": 1421
+   "name": "btc.87b5c118.json",
+   "hash": "87b5c118b78a0fdff82b8045929094b91b139cf1cdd45426584eb43ade411f5e",
+   "bytes": 6156
+  },
+  {
+   "name": "overview.c7f0bf3e.json",
+   "hash": "c7f0bf3ee18b13fac6153cdfe5d7d823b8d39005ea5508b77b86f77b04d1f250",
+   "bytes": 2066
   }
  ]
 }

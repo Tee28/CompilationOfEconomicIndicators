@@ -1,0 +1,4 @@
+{"data": [
+ {"asset": "btc", "time": "2010-07-18T00:00:00.000000000Z", "PriceUSD": "0.0858", "AdrActCnt": "860"},
+ {"asset": "btc", "time": "2024-01-02T00:00:00.000000000Z", "PriceUSD": "45000.5", "CapMVRVCur": "2.01", "AdrActCnt": "700000", "HashRate": "5.2e20"},
+ {"asset": "btc", "time": "2024-01-03T00:00:00.000000000Z", "PriceUSD": "42800.1", "CapMVRVCur": "1.95", "AdrActCnt": "690000"}]}

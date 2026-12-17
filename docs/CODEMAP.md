@@ -13,6 +13,7 @@ Find code here instead of Glob/Grep over the repo. Architecture and decisions: d
 - `src/econ/composites/engine.py` Pure composite math (no I/O). Every value at grid date T uses only rows with known_at <= T. · grid, sample, transform, zscore, combine, percentile, label
 - `src/econ/composites/spec.py` config/composites.yaml -> validated CompositeSpec objects (members checked against the indicator registry). · MemberSpec, Defaults, CompositeSpec, CompositesConfig, derived_license, load
 - `src/econ/connectors/base.py` Shared connector plumbing: call budget, result record, GET helper. · BudgetExhausted, Budget, Outcome, get_text
+- `src/econ/connectors/crypto.py` No-key BTC / crypto sources: Bitstamp daily OHLC, CoinMetrics community, alternative.me Fear & Greed, · parse_bitstamp, parse_coinmetrics, parse_fng, parse_llama, fetch_bitstamp, CMSession, fetch
 - `src/econ/connectors/fred.py` FRED / ALFRED observations. Key from FRED_API_KEY (http.fill); never printed. · MissingKey, api_key, have_key, parse, fetch, vintage_batches
 - `src/econ/connectors/oecd.py` OECD Data Explorer SDMX (CSV). CLI dataflow: OECD.SDD.STES,DSD_STES@DF_CLI. · parse, fetch
 - `src/econ/connectors/pinksheet.py` World Bank Pink Sheet monthly prices (gold, crude). Discovers the xlsx link from the commodity-markets page. · find_link, read_sheet_rows, parse, Session, fetch
@@ -39,14 +40,15 @@ Find code here instead of Glob/Grep over the repo. Architecture and decisions: d
 ## tests
 
 - `tests/conftest.py` Test isolation: every test that needs a repo gets a temporary ECON_ROOT with a copy of config/. · root, run_hook, run_cli, synth_frame, synth_store
-- `tests/connectors/test_connectors.py` Offline connector tests: http.get is monkeypatched with fixtures; no network, no real keys. · 12 tests · Resp, make_xlsx, routes, paths, spec_of
-- `tests/test_composites.py` Composites engine: as-of safety (truncation + vintage tests), renormalisation, labels, license rule, CLI. · 18 tests · specs, cfg, members, full
+- `tests/connectors/test_connectors.py` Offline connector tests: http.get is monkeypatched with fixtures; no network, no real keys. · 13 tests · Resp, make_xlsx, routes, paths, spec_of
+- `tests/connectors/test_crypto.py` Offline tests for the no-key crypto connectors (fixtures only; http.get monkeypatched). · 7 tests · jf, Resp, spec
+- `tests/test_composites.py` Composites engine: as-of safety (truncation + vintage tests), renormalisation, labels, license rule, CLI. · 19 tests · specs, cfg, members, full
 - `tests/test_core.py`  · 8 tests
 - `tests/test_e2e_slice.py` Offline e2e of the live slice (synthetic store) + lint of the GitHub workflows. · 8 tests · econ, dry_run_out, load
 - `tests/test_hooks.py`  · 11 tests
 - `tests/test_ledger.py` Ledger: append idempotent, score appends outcome lines, verify catches any rewrite, health.json. · 6 tests
-- `tests/test_models.py` Models + backtest: no look-ahead (truncation, vintage labels, real-time consistency), skill/tests, contract. · 16 tests · ctx_origin
-- `tests/test_publish.py` Publish: golden narrative, license gate, schema validation of site JSON, offline e2e `update --dry-run`. · 15 tests · hf, built
+- `tests/test_models.py` Models + backtest: no look-ahead (truncation, vintage labels, real-time consistency), skill/tests, contract. · 17 tests · ctx_origin
+- `tests/test_publish.py` Publish: golden narrative, license gate, schema validation of site JSON, offline e2e `update --dry-run`. · 22 tests · hf, built
 - `tests/test_registry_store.py` Registry, vintage store and transforms (offline, tmp_path). · 12 tests
 - `tests/test_schemas.py` Contract tests: fixtures validate, license gate holds, CLI stubs fail cleanly. · 10 tests · load
 - `tests/test_work.py` Work ledger, gates, KB, context, audit and codemap - through the CLI like agents use them. · 11 tests

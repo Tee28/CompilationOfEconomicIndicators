@@ -50,6 +50,13 @@ export function Layout() {
           <NavLink to="/" end>
             {vi.nav.overview}
           </NavLink>
+          {ov.data?.markets
+            .filter((m) => m.id === "btc")
+            .map((m) => (
+              <NavLink key={m.id} to={`/${m.id}`}>
+                {m.name_vi}
+              </NavLink>
+            ))}
           <NavLink to="/methodology">{vi.nav.methodology}</NavLink>
         </nav>
         <label className="cur">
@@ -72,7 +79,7 @@ export function Layout() {
       <footer>
         <p className="disclaimer">{vi.disclaimer}</p>
         <p>{vi.fredLine}</p>
-        <p>{vi.sources}: FRED, EIA.</p>
+        <p>{vi.sources}: FRED, EIA, alternative.me, Coin Metrics.</p>
       </footer>
     </CurrencyCtx.Provider>
   );

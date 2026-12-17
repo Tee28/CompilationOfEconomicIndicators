@@ -1,0 +1,4 @@
+{"data": {"pair": "BTC/USD", "ohlc": [
+ {"high": "30.0", "timestamp": "1313625600", "volume": "10.5", "low": "9.0", "close": "10.5", "open": "9.5"},
+ {"high": "11.0", "timestamp": "1313712000", "volume": "5.0", "low": "9.9", "close": "10.1", "open": "10.5"},
+ {"high": "11.0", "timestamp": "1313798400", "volume": "7.0", "low": "9.9", "close": "10.9", "open": "10.1"}]}}

@@ -224,6 +224,122 @@
    "note": "",
    "created": "2026-11-24T14:54:53",
    "updated": "2026-11-24T15:22:09"
+  },
+  {
+   "id": "T012",
+   "title": "BTC sources: verify terms+license class, sources.yaml entries (no-key), connectors+fixtures tests",
+   "owner": "data-engineer",
+   "deps": [],
+   "inputs": [
+    "config/sources.yaml",
+    ".claude/skills/crypto-analysis"
+   ],
+   "outputs": [
+    "config/sources.yaml",
+    "src/econ/connectors/"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-17T23:56:23",
+   "updated": "2026-12-18T00:05:14"
+  },
+  {
+   "id": "T013",
+   "title": "BTC indicators registry entries + target btc (config/indicators.yaml) incl. contract/schema market id btc",
+   "owner": "platform-engineer",
+   "deps": [
+    "T012"
+   ],
+   "inputs": [
+    "config/indicators.yaml",
+    "src/econ/schemas.py"
+   ],
+   "outputs": [
+    "config/indicators.yaml",
+    "src/econ/schemas.py"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-17T23:56:23",
+   "updated": "2026-12-18T00:18:52"
+  },
+  {
+   "id": "T014",
+   "title": "BTC composite + model/baseline, backtest vs RW/climatology, model card, band for long horizon",
+   "owner": "quant-researcher",
+   "deps": [
+    "T013"
+   ],
+   "inputs": [
+    "config/composites.yaml",
+    "config/models.yaml"
+   ],
+   "outputs": [
+    "config/composites.yaml",
+    "config/models.yaml",
+    "docs/models/"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-17T23:56:24",
+   "updated": "2026-12-18T00:35:48"
+  },
+  {
+   "id": "T015",
+   "title": "BTC VI phrases + explainers + glossary + crypto caveats",
+   "owner": "content-editor",
+   "deps": [
+    "T013"
+   ],
+   "inputs": [
+    "rulebook/phrases.vi.yaml"
+   ],
+   "outputs": [
+    "rulebook/phrases.vi.yaml",
+    "content/"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-17T23:56:24",
+   "updated": "2026-12-18T00:35:48"
+  },
+  {
+   "id": "T016",
+   "title": "Web: BTC market page/nav/fixtures/tests",
+   "owner": "frontend-engineer",
+   "deps": [
+    "T014",
+    "T015"
+   ],
+   "inputs": [
+    "web/src/pages/MarketPage.tsx"
+   ],
+   "outputs": [
+    "web/src/"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-17T23:56:24",
+   "updated": "2026-12-18T00:43:50"
+  },
+  {
+   "id": "T017",
+   "title": "CI/tests/audit/codemap for btc, publish e2e, license gate",
+   "owner": "platform-engineer",
+   "deps": [
+    "T014",
+    "T015"
+   ],
+   "inputs": [
+    "tests/test_publish.py"
+   ],
+   "outputs": [
+    "tests/"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-17T23:56:24",
+   "updated": "2026-12-18T00:42:16"
   }
  ]
 }

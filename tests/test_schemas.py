@@ -14,7 +14,7 @@ from econ import schemas as S
 
 REPO = Path(__file__).resolve().parents[1]
 FIX = REPO / "tests" / "fixtures" / "site"
-MARKETS = ["global_macro", "us_equities", "gold", "oil"]
+MARKETS = ["global_macro", "us_equities", "gold", "oil", "btc"]
 
 
 def load(name):
@@ -26,7 +26,7 @@ def test_fixtures_validate():
     for m in MARKETS:
         assert S.MarketPage.model_validate(load(m)).market == m
     man = S.Manifest.model_validate(load("manifest"))
-    assert man.schema_version == S.SCHEMA_VERSION and len(man.files) == 5
+    assert man.schema_version.split(".")[0] == S.SCHEMA_VERSION.split(".")[0] and len(man.files) == 6  # minor bumps are additive
 
 
 def test_manifest_hashes_match_fixtures():

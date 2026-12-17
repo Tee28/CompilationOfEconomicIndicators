@@ -10,3 +10,5 @@
 - 2026-12-17 | Owner | - | DATA_REPO_TOKEN secret exists in GitHub; id case = lower_snake (rules/registries.md to be aligned, resolves N002); keep medium-horizon p_up as secondary field next to return band; merge p2-live-slice into main if tests pass (local merge only); do NOT push yet
 - 2026-12-17 | Owner | - | Correction: DATA_REPO_TOKEN secret does NOT exist yet (earlier answer was wrong). Pages enabled (Source=GitHub Actions). main not pushed yet.
 - 2026-12-17 | Owner | - | Owner: DATA_REPO_TOKEN created; main pushed (abe7454) to activate cron/deploy; first update-data workflow_dispatch next
+- 2026-12-17 | Owner | - | Owner: add crypto market. Scope BTC only; free no-key sources only; horizons 1-3m and 6-12m like other markets (long horizon = return range). Delivered via engineering-manager.
+- 2026-12-18 | Owner | - | Owner approved: btc market + schema 1.1.0 (additive); DefiLlama stays internal until terms confirmed; Coin Metrics CC BY-NC accepted - site must stay ad-free. BTC model label Low (beats no baseline), challenger only.

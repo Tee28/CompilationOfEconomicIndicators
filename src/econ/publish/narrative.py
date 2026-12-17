@@ -50,11 +50,12 @@ def fill(template: str, **slots) -> str:
     return _SLOT.sub(lambda m: str(slots[m.group(1)]), template)
 
 
-def _driver_sentence(h: HorizonForecast, ph: dict) -> tuple[str, str]:
-    """(sentence, driver label) from the largest-|contribution| non-neutral driver."""
+def _driver_sentence(h: HorizonForecast, ph: dict, names: dict | None = None) -> tuple[str, str]:
+    """(sentence, driver label) from the largest-|contribution| non-neutral driver.
+    `names` (market-specific display names, e.g. ph["btc_drivers"]) override the registry label."""
     for d in sorted(h.drivers, key=lambda d: -abs(d.contribution)):
         if d.direction != "neutral":
-            label = d.label_vi or d.indicator
+            label = (names or {}).get(d.indicator) or d.label_vi or d.indicator
             return fill(ph["driver"][d.direction], driver=label), label
     return ph["driver"]["none"], "các yếu tố hiện tại"
 
@@ -63,6 +64,8 @@ def horizon_text(market: str, h: HorizonForecast, asof: str, ph: dict | None = N
     ph = ph or phrases()
     common = dict(market_name=ph["markets"][market]["name"], horizon=ph["horizons"][h.key],
                   asof=asof, confidence_vi=ph["confidence_vi"][h.confidence])
+    if market == "btc":
+        return _btc_text(h, common, ph)
     drv, label = _driver_sentence(h, ph)
     b = h.return_band
     if h.key == "short":
@@ -78,10 +81,35 @@ def horizon_text(market: str, h: HorizonForecast, asof: str, ph: dict | None = N
     return " ".join(parts)
 
 
-def page_text(market: str, horizons: list[HorizonForecast], asof: str, ph: dict | None = None) -> str:
+def _btc_text(h: HorizonForecast, common: dict, ph: dict) -> str:
+    """Bitcoin: short = P(up); medium = p10/p50/p90 band headline with P(up) only as a secondary note.
+    Low confidence always carries the btc-specific caution; drivers use btc_drivers names + real contribution signs."""
+    drv, label = _driver_sentence(h, ph, ph["btc_drivers"])
+    b = h.return_band
+    note = ph["btc"]["low_confidence"] if h.confidence == "Low" else ph["short"]["confidence_note"][h.confidence]
+    if h.key == "short":
+        return " ".join([fill(ph["short"]["headline"], prob_phrase=ph["prob_phrase"][band(h.p_up)], p_up=pct(h.p_up),
+                              **common), note, fill(ph["short"]["baseline_note"], n_eff=h.skill.n_eff), drv])
+    sk = "pos" if round(b.p50 * 100, 1) >= 0 else "neg"
+    return " ".join([fill(ph["btc"]["long_band"], p10=ret(b.p10), p50=ret(b.p50), p90=ret(b.p90), **common),
+                     fill(ph["medium"]["skew"][sk], p50=ret(b.p50)),
+                     fill(ph["medium"]["scenario"], p10=ret(b.p10), p90=ret(b.p90), driver=label), drv,
+                     fill(ph["btc"]["long_secondary"], p_up=pct(h.p_up), horizon=common["horizon"]), note])
+
+
+def page_text(market: str, horizons: list[HorizonForecast], asof: str, ph: dict | None = None,
+              sources: frozenset | set | None = None) -> str:
+    """`sources` = source ids feeding the page's model (btc only: drives attribution footers)."""
     ph = ph or phrases()
-    return " ".join([*(h.narrative_vi for h in horizons), fill(ph["data_asof"], asof=asof),
-                     ph["footer"]["fred"], ph["disclaimer"]])
+    parts = [*(h.narrative_vi for h in horizons), fill(ph["data_asof"], asof=asof)]
+    if market == "btc":
+        src = sources or set()
+        parts += [ph["footer"][k] for k in ("fred", "alternative_me", "coinmetrics") if
+                  k in src]
+        parts += [ph["risk"]["crypto"], ph["risk"]["btc_cycle"]]
+    else:
+        parts.append(ph["footer"]["fred"])
+    return " ".join([*parts, ph["disclaimer"]])
 
 
 def market_label(h: HorizonForecast, ph: dict | None = None) -> str:

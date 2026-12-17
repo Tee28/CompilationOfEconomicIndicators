@@ -58,9 +58,10 @@ def _by_id(res):
 
 # ------------------------------------------------------------------ config
 def test_config_loads_and_license_rule(cfg, specs):
-    assert set(cfg.composites) == {"growth", "inflation_policy", "financial_conditions"}
     lic = {cid: composites.derived_license(c, specs) for cid, c in cfg.composites.items()}
-    assert lic == {"growth": "attributed", "inflation_policy": "attributed", "financial_conditions": "internal"}
+    assert lic == {"growth": "attributed", "inflation_policy": "attributed", "financial_conditions": "internal",
+                   "btc_onchain_valuation": "attributed", "btc_network_activity": "attributed",
+                   "btc_sentiment": "attributed", "btc_liquidity": "internal"}
     for c in cfg.composites.values():
         assert len(c.labels_vi) == len(cfg.defaults.label_bands) + 1
 
@@ -231,7 +232,8 @@ def test_cmd_compute_writes_and_dry_run(tmp_path, full):
     a.dry_run = False
     r = composites.cmd_compute(a)
     files = sorted((out / "derived" / "composites" / LATER).glob("*.json"))
-    assert [f.stem for f in files] == ["financial_conditions", "growth", "inflation_policy"]
+    assert [f.stem for f in files] == ["btc_liquidity", "btc_network_activity", "btc_onchain_valuation", "btc_sentiment",
+                                       "financial_conditions", "growth", "inflation_policy"]
     fc_line = [ln for ln in r.text.splitlines() if "financial_conditions" in ln][0]
     assert "level hidden" in fc_line and len(r.text.splitlines()) <= 40
 
@@ -252,3 +254,13 @@ def test_latest_requires_aligned_lengths():
                                           percentiles=[10.0, 20.0], **base)
     with pytest.raises(ValueError):
         composites.latest(bad)
+
+
+def test_log_transform_and_config_accepts_it():
+    x = pd.Series([1.0, 2.0, 4.0, 0.0, 8.0])
+    out = engine.transform(x, "log_1m")
+    assert np.isnan(out.iloc[0]) and out.iloc[1] == pytest.approx(np.log(2)) and out.iloc[2] == pytest.approx(np.log(2))
+    assert np.isnan(out.iloc[3]) and np.isnan(out.iloc[4])  # non-positive level or base -> undefined, never inf
+    assert composites.spec.MemberSpec(sign=1, weight=1, transform="log_12m").transform == "log_12m"
+    with pytest.raises(ValueError):
+        composites.spec.MemberSpec(sign=1, weight=1, transform="log_0m")

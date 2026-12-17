@@ -1,0 +1,3 @@
+{"name": "Fear and Greed Index", "data": [
+ {"value": "40", "value_classification": "Fear", "timestamp": "1517443200", "time_until_update": null},
+ {"value": "25", "value_classification": "Extreme Fear", "timestamp": "1517529600"}], "metadata": {"error": null}}

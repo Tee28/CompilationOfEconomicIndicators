@@ -5,7 +5,7 @@ import { convert, fmtNum, fmtPct, fmtSigned } from "../lib/format";
 import { BandChart, ConfidenceBadge, Disclaimer, Loading, ProbBar, SeriesChart, StaleBadge } from "../components/Ui";
 import type { HorizonForecast, MarketPage as MP, SiteSeries } from "../types/market";
 
-function Horizon({ h }: { h: HorizonForecast }) {
+function Horizon({ h, bandFirst = false }: { h: HorizonForecast; bandFirst?: boolean }) {
   const title = h.key === "short" ? vi.short : vi.medium;
   const s = h.skill;
   return (
@@ -13,13 +13,18 @@ function Horizon({ h }: { h: HorizonForecast }) {
       <h3>
         {title} <span className="muted num">({h.window})</span>
       </h3>
-      <ProbBar p={h.p_up} label={vi.pUp} />
+      {!bandFirst && <ProbBar p={h.p_up} label={vi.pUp} />}
       <ConfidenceBadge level={h.confidence} />
       <h4>{vi.returnBand}</h4>
-      <p className="num">
+      <p className={bandFirst ? "num big" : "num"}>
         p10 {fmtPct(h.return_band.p10, true)} · p50 {fmtPct(h.return_band.p50, true)} · p90 {fmtPct(h.return_band.p90, true)}
       </p>
       <BandChart band={h.return_band} label={`${vi.returnBand}: ${title}`} />
+      {bandFirst && (
+        <p className="num muted" data-testid="p-up-secondary">
+          {vi.pUpSecondary}: {fmtPct(h.p_up)}
+        </p>
+      )}
       <p>{h.narrative_vi}</p>
       <h4>{vi.drivers}</h4>
       <ul className="drivers">
@@ -91,7 +96,7 @@ export function MarketPage() {
       </p>
       <div className="grid">
         {s && <Horizon h={s} />}
-        {m && <Horizon h={m} />}
+        {m && <Horizon h={m} bandFirst={data.market === "btc"} />}
       </div>
       <h2>{vi.history}</h2>
       <div className="grid">
@@ -99,6 +104,17 @@ export function MarketPage() {
           <SeriesPanel key={x.id} s={x} />
         ))}
       </div>
+      {data.market === "btc" && (
+        <section className="card" aria-label={vi.btc.risksTitle}>
+          <h2>{vi.btc.risksTitle}</h2>
+          <ul>
+            {vi.btc.risks.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+          <p className="muted">{vi.btc.sources}</p>
+        </section>
+      )}
       <Disclaimer />
     </>
   );

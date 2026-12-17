@@ -70,15 +70,18 @@ def sample(frame: pd.DataFrame, g: pd.DatetimeIndex, agg: str, max_ffill: int, l
 
 
 def transform(x: pd.Series, name: str) -> pd.Series:
-    """Grid transform: level | chg_<N>m (x_t - x_{t-N}) | pct_<N>m (x_t / x_{t-N} - 1), N grid periods back."""
+    """Grid transform: level | chg_<N>m (x_t - x_{t-N}) | pct_<N>m (x_t / x_{t-N} - 1) | log_<N>m
+    (ln(x_t / x_{t-N}); for exponentially growing series such as hash rate), N grid periods back."""
     if name == "level":
         return x
     kind, n = name.split("_")
     n = int(n[:-1])
     if kind == "chg":
         return x - x.shift(n)
-    base = x.shift(n)
-    return x / base.where(base > 0) - 1.0
+    base = x.shift(n).where(lambda b: b > 0)
+    if kind == "log":
+        return np.log(x.where(x > 0) / base)
+    return x / base - 1.0
 
 
 def zscore(f: pd.Series, min_periods: int, clip: float) -> pd.Series:

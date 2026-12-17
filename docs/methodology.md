@@ -25,3 +25,6 @@ Ngắn hạn (1-3 tháng) công bố xác suất tăng P(tăng). Trung hạn (6-
 - Văn bản được tạo từ mẫu cố định theo số liệu của mô hình, không dùng mô hình ngôn ngữ.
 
 Nguồn: một phần dữ liệu từ FRED (Federal Reserve Bank of St. Louis).
+
+## Bitcoin (btc)
+Same pipeline as other markets: short horizon shows P(up); long horizon shows p10/p50/p90 return band with p_up as a secondary line only. Confidence is Low unless the model beats baselines out of sample. BTC is volatile and non-stationary, and the halving cycle has too few observations to be used as a signal. `btc_usd` and `stable_supply` are internal-class: signals/percentiles only. Attribution: alternative.me (Fear & Greed); Coin Metrics Community Data (CC BY-NC 4.0, non-commercial). Driver ids in `btc_drivers` are placeholders until btc composites exist in config/composites.yaml.

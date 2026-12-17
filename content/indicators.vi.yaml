@@ -1,0 +1,22 @@
+# VI explainers (<=120 words): do gi / vi sao / cach dung / luu y. License-internal series: no levels shown.
+btc_usd:
+  title: "Giá Bitcoin (BTC/USD)"
+  body: "Đo mức giá giao dịch hằng ngày của Bitcoin theo đô la Mỹ. Đây là thước đo chính của thị trường và phản ánh khẩu vị rủi ro (risk appetite). Chúng tôi chỉ dùng chuỗi này trong mô hình và hiển thị tín hiệu hoặc phân vị, không công bố mức giá hay lịch sử do giới hạn giấy phép. Lưu ý: giá biến động rất mạnh và có thể đổi hướng nhanh."
+btc_mvrv:
+  title: "MVRV (tỷ lệ vốn hóa thị trường / vốn hóa thực)"
+  body: "Đo tỷ lệ giữa vốn hóa thị trường và vốn hóa thực (realized cap, giá trị theo giá lần di chuyển gần nhất của mỗi đồng). Giá trị cao cho thấy người nắm giữ đang lãi lớn và áp lực chốt lời tăng; giá trị thấp cho thấy định giá (valuation) rẻ so với lịch sử. Chúng tôi dùng làm tín hiệu định giá. Lưu ý: ngưỡng lịch sử có thể mất tác dụng khi thị trường trưởng thành; dữ liệu trễ khoảng 2 ngày."
+btc_active_addr:
+  title: "Địa chỉ hoạt động (active addresses)"
+  body: "Đếm số địa chỉ Bitcoin gửi hoặc nhận giao dịch mỗi ngày, đại diện cho mức độ sử dụng mạng lưới. Tăng kéo dài thường đi cùng nhu cầu cao hơn. Chúng tôi dùng thay đổi theo thời gian làm tín hiệu hoạt động. Lưu ý: một người dùng có thể có nhiều địa chỉ, và sàn giao dịch làm số liệu nhiễu; trễ khoảng 2 ngày."
+btc_hashrate:
+  title: "Tốc độ băm (hash rate)"
+  body: "Đo tổng sức mạnh tính toán của các máy đào bảo vệ mạng Bitcoin. Tốc độ băm tăng cho thấy thợ đào tin tưởng vào triển vọng dài hạn và mạng an toàn hơn. Chúng tôi dùng xu hướng thay đổi làm tín hiệu sức khỏe mạng lưới. Lưu ý: chuỗi phụ thuộc giá điện, thiết bị mới và các đợt halving, nên tín hiệu giá ngắn hạn yếu."
+btc_fng:
+  title: "Chỉ số Sợ hãi & Tham lam (Fear & Greed)"
+  body: "Chỉ số 0-100 tổng hợp biến động, khối lượng, mạng xã hội và xu hướng tìm kiếm; thấp là sợ hãi, cao là tham lam. Tâm lý cực đoan đôi khi đi trước đảo chiều. Chúng tôi dùng như tín hiệu tâm lý ngược chiều ở vùng cực đoan. Lưu ý: phương pháp do alternative.me quy định và có thể thay đổi; chỉ số theo giá nên thường đi sau diễn biến."
+stable_supply:
+  title: "Nguồn cung stablecoin"
+  body: "Đo tổng lượng stablecoin (tiền mã hóa neo giá đô la) đang lưu hành. Nguồn cung tăng thường cho thấy vốn mới sẵn sàng vào thị trường, tức thanh khoản (liquidity) cải thiện. Chúng tôi dùng thay đổi nguồn cung làm tín hiệu thanh khoản và chỉ hiển thị trạng thái, không hiển thị mức. Lưu ý: lượng phát hành không đồng nghĩa với lực mua, và rủi ro đơn vị phát hành vẫn tồn tại."
+btc_halving_cycle:
+  title: "Lưu ý về chu kỳ halving"
+  body: "Halving là sự kiện giảm một nửa phần thưởng khai thác, khoảng 4 năm một lần. Nhiều người cho rằng giá có chu kỳ theo sự kiện này. Chúng tôi không dùng nó làm tín hiệu vì chỉ có vài quan sát, không đủ kiểm định thống kê. Lưu ý: thị trường đã thay đổi (quỹ ETF, thanh khoản lớn hơn), nên mẫu hình cũ có thể không lặp lại."

@@ -20,7 +20,7 @@ def test_registry_loads_live_slice():
     assert len(specs) >= 19
     assert specs["sp500"].license_class == "internal"
     assert specs["cpi"].attribution.startswith("This product uses the FRED")
-    assert {m for s in specs.values() for m in s.markets} == {"global_macro", "us_equities", "gold", "oil"}
+    assert {m for s in specs.values() for m in s.markets} == {"global_macro", "us_equities", "gold", "oil", "btc"}
 
 
 def test_registry_rejects_bad_entries(tmp_path):

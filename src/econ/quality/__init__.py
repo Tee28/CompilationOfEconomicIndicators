@@ -40,7 +40,7 @@ def check_frame(df: pd.DataFrame, spec, asof=None, history: pd.DataFrame | None 
         out.append(_issue(sid, "warn", "order", "dates not monotonic"))
     vals = v.dropna()
     if (getattr(spec, "unit", "") in ("USD/toz", "USD/bbl", "index", "persons", "thousand")) and (vals < 0).any() \
-            and getattr(spec, "id", "") not in ("t10y2y",):
+            and not getattr(spec, "allow_negative", False) and getattr(spec, "id", "") not in ("t10y2y",):
         out.append(_issue(sid, "warn", "range", "negative values for a level series"))
     base = history["value"].dropna() if history is not None and len(history) else vals.iloc[:-1]
     if len(base) >= 30 and len(vals):

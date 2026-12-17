@@ -189,6 +189,16 @@ def test_quality_flags():
     assert h["ok"] and h["lag_days"] > 40 and "stale" in h["note"]
 
 
+def test_quality_negative_range_flag():
+    df = pd.DataFrame({"date": pd.date_range("2026-10-01", periods=40), "value": [-0.5 + 0.01 * i for i in range(40)]})
+    assert registry.load()["nfci"].allow_negative and registry.load()["wti"].allow_negative
+    assert not registry.load()["sp500"].allow_negative
+    plain = SimpleNamespace(id="x", unit="index", freq="D", lag_days=1, allow_negative=False)
+    assert "range" in {i["code"] for i in check_frame(df, plain, "2026-11-12")}
+    ok = SimpleNamespace(id="x", unit="index", freq="D", lag_days=1, allow_negative=True)
+    assert "range" not in {i["code"] for i in check_frame(df, ok, "2026-11-12")}
+
+
 # ---------------------------------------------------------------- CLI
 def test_cmd_fetch_dry_run_no_network(routes, paths):
     res = connectors.cmd_fetch(SimpleNamespace(id=None, dry_run=True, asof="2026-11-24", data_dir=str(paths.data),

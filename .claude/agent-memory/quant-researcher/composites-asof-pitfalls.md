@@ -17,3 +17,8 @@ metadata:
 - Composite ids lowercase (matches indicators.yaml + site fixtures) although rules/registries.md says UPPER_SNAKE (note N002).
 - Contract: HorizonForecast.p_up is REQUIRED for medium (6-12m) too; only windows 1-3m/6-12m exist, so the
   "no P(up)" rule applies to a future 5Y horizon, not medium. Medium headline = return band (T005, 2026-11-24).
+- Local store (2026-12) has crypto series but NO FRED members -> any composite mixing FRED (btc_liquidity) is
+  withheld (coverage < 0.6) in local backtests. Label local results "without FRED" and defer to the runner run.
+  Run backtests with ./.venv/Scripts/python.exe (system python lacks numpy); models.run_market(market, asof).
+- BTC (T014): composite_ridge-style model has negative skill and negative reliability slope OOS -> Low; do not
+  tune it on these results (one spec pinned, trials log = 1).

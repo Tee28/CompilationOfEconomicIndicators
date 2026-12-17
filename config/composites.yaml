@@ -2,7 +2,7 @@
 # Pipeline per member (all as-of safe, month-end grid; the last point is the as-of date itself):
 #   store vintage view (publication lag + vintages) -> each observation placed at its known_at date
 #   -> sampled per grid period by `agg` (last | mean over values that became known in the period)
-#   -> `transform` on the grid (level | chg_<N>m difference | pct_<N>m growth, N months)
+#   -> `transform` on the grid (level | chg_<N>m difference | pct_<N>m growth | log_<N>m log growth, N months)
 #   -> sign (+1 / -1, so that a higher composite always means what `orientation` says)
 #   -> EXPANDING z-score (min_periods months; no full-sample stats) clipped at +-clip
 #   -> weighted mean over members present at that date; weights renormalised over present members;
@@ -63,3 +63,51 @@ composites:
       hy_oas:    {sign: 1, weight: 0.15, agg: mean, transform: level}     # short FRED history (~3y): often absent
       baa10y:    {sign: 1, weight: 0.20, agg: mean, transform: level}     # long-history credit spread
       usd_broad: {sign: 1, weight: 0.15, agg: mean, transform: pct_12m}   # strong USD = tighter global liquidity
+
+  # --- BTC (T014, ADR 0002). Pinned a priori (round weights, one specification, no variants tried); ids match
+  # the btc_drivers keys in rulebook/phrases.vi.yaml. Crypto members are backfilled daily series (known_at =
+  # date + lag_days); log growth for exponentially growing series so early-history multiples do not dominate.
+  btc_onchain_valuation:
+    version: 1
+    name: "BTC on-chain valuation (MVRV)"
+    name_vi: "Định giá trên chuỗi (MVRV)"
+    orientation: "higher = richer valuation vs aggregate cost basis (later in the cycle)"
+    license: attributed
+    labels_vi: ["Rất thấp", "Thấp", "Trung tính", "Cao", "Rất cao"]
+    members:
+      btc_mvrv: {sign: 1, weight: 1.0, agg: last, transform: level}       # market cap / realized cap
+
+  btc_network_activity:
+    version: 1
+    name: "BTC network activity"
+    name_vi: "Hoạt động mạng lưới Bitcoin"
+    orientation: "higher = faster growth of network use and security"
+    license: attributed
+    labels_vi: ["Rất yếu", "Yếu", "Trung tính", "Khá", "Mạnh"]
+    members:
+      btc_active_addr: {sign: 1, weight: 0.5, agg: mean, transform: log_12m}  # monthly-avg active addresses y/y
+      btc_hashrate:    {sign: 1, weight: 0.5, agg: mean, transform: log_12m}  # monthly-avg hash rate y/y
+
+  btc_sentiment:
+    version: 1
+    name: "Crypto sentiment (Fear & Greed)"
+    name_vi: "Tâm lý thị trường tiền mã hóa"
+    orientation: "higher = greed"
+    license: attributed
+    labels_vi: ["Rất sợ hãi", "Sợ hãi", "Trung tính", "Tham lam", "Rất tham lam"]
+    members:
+      btc_fng: {sign: 1, weight: 1.0, agg: mean, transform: level}        # starts 2018-02 -> z from 2021-02
+
+  btc_liquidity:
+    version: 1
+    name: "Crypto liquidity / macro risk appetite"
+    name_vi: "Thanh khoản tiền mã hóa và khẩu vị rủi ro"
+    orientation: "higher = easier liquidity / more risk appetite"
+    license: internal          # stable_supply and VIX are internal-class -> level hidden on the site
+    labels_vi: ["Rất căng", "Căng", "Trung tính", "Dễ dàng", "Rất dễ dàng"]
+    members:
+      stable_supply: {sign: 1,  weight: 0.30, agg: last, transform: log_12m}  # stablecoin float y/y (from 2017-11)
+      usd_broad:     {sign: -1, weight: 0.20, agg: mean, transform: pct_12m}  # strong USD = tighter global liquidity
+      nfci:          {sign: -1, weight: 0.20, agg: last, transform: level}    # NFCI > 0 = tighter
+      vix:           {sign: -1, weight: 0.15, agg: mean, transform: level}    # implied vol = risk aversion
+      dgs10:         {sign: -1, weight: 0.15, agg: mean, transform: chg_12m}  # rising yields = tighter (discount rate)

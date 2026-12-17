@@ -58,8 +58,10 @@ def _market_page(run, asof, specs, ccfg, mcfg, comps, paths, ph) -> MarketPage:
     for c in mcfg.models[mcfg.family_for(run.market)].features:
         if c in comps:
             series.append(_site_composite(comps[c], ccfg.composites[c]))
+    used = {specs[m].source for c in mcfg.models[mcfg.family_for(run.market)].features if c in ccfg.composites
+            for m in ccfg.composites[c].members}
     return MarketPage(market=run.market, title_vi=ph["markets"][run.market]["name"], asof=asof, horizons=hs,
-                      series=series, narrative_vi=narrative.page_text(run.market, hs, asof, ph))
+                      series=series, narrative_vi=narrative.page_text(run.market, hs, asof, ph, used))
 
 
 def _overview(runs, pages, comps, ccfg, asof, ph) -> Overview:

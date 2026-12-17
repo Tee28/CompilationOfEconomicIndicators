@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from ..common import CONFIG, EconError, load_yaml
 
 _RANK = {"open": 0, "attributed": 1, "internal": 2}
-_TF = re.compile(r"^(level|chg_(\d+)m|pct_(\d+)m)$")
+_TF = re.compile(r"^(level|chg_(\d+)m|pct_(\d+)m|log_(\d+)m)$")
 
 
 class MemberSpec(BaseModel):
@@ -24,8 +24,8 @@ class MemberSpec(BaseModel):
     @classmethod
     def _tf(cls, v: str) -> str:
         m = _TF.match(v)
-        if not m or (m.group(2) or m.group(3) or "1") == "0":
-            raise ValueError(f"transform must be level | chg_<N>m | pct_<N>m (N>0), got '{v}'")
+        if not m or int(m.group(2) or m.group(3) or m.group(4) or "1") == 0:
+            raise ValueError(f"transform must be level | chg_<N>m | pct_<N>m | log_<N>m (N>0), got '{v}'")
         return v
 
 

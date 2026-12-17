@@ -2,12 +2,13 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi as vitest } from "vitest";
 import overview from "../../../tests/fixtures/site/overview.json";
+import btc from "../../../tests/fixtures/site/btc.json";
 import gold from "../../../tests/fixtures/site/gold.json";
 import { OverviewPage } from "../pages/OverviewPage";
 import { MarketPage } from "../pages/MarketPage";
 import { MethodologyPage } from "../pages/MethodologyPage";
 
-const files: Record<string, unknown> = { overview, gold };
+const files: Record<string, unknown> = { overview, gold, btc };
 vitest.mock("../lib/loader", () => ({
   loadFile: (name: string) => Promise.resolve(files[name]),
   loadManifest: () => Promise.resolve(null),
@@ -39,6 +40,24 @@ describe("pages render against fixtures", () => {
     expect(screen.getByLabelText("Trung hạn")).toBeInTheDocument();
     expect(screen.getAllByText(/n_eff/).length).toBe(2);
     expect(screen.getAllByText("Chưa vượt đường cơ sở").length).toBeGreaterThan(0);
+  });
+
+  it("btc page: band headline, secondary p_up, Low badge, risks, no internal levels", async () => {
+    render(
+      <MemoryRouter initialEntries={["/btc"]}>
+        <Routes>
+          <Route path=":id" element={<MarketPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading", { name: "Bitcoin" })).toBeInTheDocument();
+    expect(screen.getAllByText(/Độ tin cậy: Thấp/).length).toBe(2);
+    expect(screen.getByTestId("p-up-secondary")).toHaveTextContent("62.0%");
+    expect(screen.getByText(/p10 -35\.0%/)).toBeInTheDocument();
+    expect(screen.getByText("Lưu ý rủi ro tiền mã hóa")).toBeInTheDocument();
+    expect(screen.getAllByText(/Coin Metrics/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Dữ liệu nội bộ/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Không phải lời khuyên đầu tư")).toBeInTheDocument();
   });
 
   it("methodology page renders", () => {

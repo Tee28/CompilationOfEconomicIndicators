@@ -1,5 +1,5 @@
 {
- "schema_version": "1.0.0",
+ "schema_version": "1.1.0",
  "asof": "2026-11-21",
  "composites": [
   {
@@ -18,6 +18,24 @@
    "level": null,
    "percentile": 62.0,
    "label": "Thận trọng",
+   "asof": "2026-11-21"
+  },
+  {
+   "id": "btc_sentiment",
+   "name_vi": "Tâm lý thị trường tiền mã hóa",
+   "license": "attributed",
+   "level": 0.4,
+   "percentile": 70.0,
+   "label": "Tham lam",
+   "asof": "2026-11-21"
+  },
+  {
+   "id": "btc_liquidity",
+   "name_vi": "Thanh khoản tiền mã hóa và khẩu vị rủi ro",
+   "license": "internal",
+   "level": null,
+   "percentile": 55.0,
+   "label": "Trung tính",
    "asof": "2026-11-21"
   }
  ],
@@ -61,6 +79,16 @@
    "confidence_medium": "Med",
    "label": "Trung tính",
    "page": "/oil"
+  },
+  {
+   "id": "btc",
+   "name_vi": "Bitcoin",
+   "p_up_short": 0.58,
+   "p_up_medium": 0.62,
+   "confidence_short": "Low",
+   "confidence_medium": "Low",
+   "label": "nghiêng về tăng",
+   "page": "/btc"
   }
  ],
  "disclaimer_vi": "Không phải lời khuyên đầu tư"

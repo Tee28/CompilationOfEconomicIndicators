@@ -15,6 +15,17 @@ export const vi = {
   percentile: "Phân vị",
   pUp: "P(tăng)",
   pUpNeutral: "Mốc 50% = trung lập",
+  pUpSecondary: "P(tăng) tham khảo",
+  btc: {
+    risksTitle: "Lưu ý rủi ro tiền mã hóa",
+    risks: [
+      "Biến động rất lớn: dải p10-p90 rộng, giảm sâu hơn 50% từng xảy ra nhiều lần.",
+      "Lịch sử ngắn, ít chu kỳ độc lập (n_eff nhỏ) nên mô hình chưa vượt đường cơ sở; độ tin cậy Thấp.",
+      "Rủi ro thanh khoản, sàn giao dịch, pháp lý và đòn bẩy; thị trường hoạt động 24/7.",
+    ],
+    sources:
+      "Nguồn dữ liệu: alternative.me (Fear & Greed Index), Coin Metrics (Community Data, chỉ số trên chuỗi), DefiLlama (stablecoin), Bitstamp, FRED. Chuỗi giá nội bộ chỉ dùng cho mô hình.",
+  },
   short: "Ngắn hạn",
   medium: "Trung hạn",
   confidence: { Low: "Thấp", Med: "Trung bình", High: "Cao" } as Record<string, string>,

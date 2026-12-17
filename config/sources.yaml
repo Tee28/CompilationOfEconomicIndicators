@@ -132,28 +132,68 @@ sources:
     name: "alternative.me Crypto Fear & Greed"
     license_class: attributed
     attribution: "Crypto Fear & Greed Index by alternative.me."
+    terms_url: "https://alternative.me/crypto/fear-and-greed-index/"
+    terms_note: "verified 2026-12-17: commercial use allowed with prominent attribution next to the data; no impersonation; no rate limit stated"
+    budget: {per_run: 2, per_day: 24}
+    cadence: daily
+    sla_days: 2
+    lag_days: 1
+    fallback: degrade
+    history_start: "2018-02-01"
+    series: [FNG]
     phase: P2
     probe: {url: "https://api.alternative.me/fng/?limit=2", expect: json}
-  defillama:
-    name: "DefiLlama stablecoins"
-    license_class: attributed
-    attribution: "Source: DefiLlama."
+  bitstamp:
+    name: "Bitstamp public OHLC BTC/USD (daily close, target price series)"
+    license_class: internal
+    terms_url: "https://www.bitstamp.net/api/"
+    terms_note: "verified 2026-12-17: public, no key, 400 req/s and 10000 per 10 min; redistribution for commercial use needs a Data License Agreement -> internal (model/target only, site shows P(up)/percentiles)"
+    budget: {per_run: 12, per_day: 48}
+    cadence: daily
+    sla_days: 2
+    lag_days: 1
+    fallback: coinmetrics
+    history_start: "2011-08-18"
+    series: [BTCUSD]
     phase: P2
-    probe: {url: "https://stablecoins.llama.fi/stablecoincharts/all?stablecoin=1", expect: json}
+    probe: {url: "https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=86400&limit=2", expect: json}
+  coinmetrics:
+    name: "Coin Metrics Community API (BTC PriceUSD, MVRV, active addresses, hash rate)"
+    license_class: attributed
+    terms_url: "https://docs.coinmetrics.io/info/license"
+    terms_note: "2026-12-17: license page not machine-readable (login wall); CC BY-NC 4.0 community data; CapMVRVCur confirmed free 2026-11-24; site is non-commercial with no ads -> attributed (display with credit); any ads/monetisation flips it to internal. Rate limit 10 req/6 s per IP, no key"
+    attribution: "Network data: Coin Metrics Community Data (CC BY-NC 4.0)."
+    budget: {per_run: 12, per_day: 48}
+    cadence: daily
+    sla_days: 3
+    lag_days: 2
+    fallback: bitstamp
+    history_start: "2010-07-18"
+    series: [PriceUSD, CapMVRVCur, AdrActCnt, HashRate]
+    phase: P2
+    probe: {url: "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&page_size=2", expect: json}
+  defillama:
+    name: "DefiLlama stablecoins - total circulating supply (USD)"
+    license_class: internal
+    terms_url: "https://defillama.com/docs/api"
+    terms_note: "2026-12-17: docs returned 403/404 to WebFetch, terms unverified; endpoint is keyless and free -> internal until research-lead confirms attribution terms"
+    budget: {per_run: 2, per_day: 24}
+    cadence: daily
+    sla_days: 3
+    lag_days: 2
+    fallback: degrade
+    history_start: "2017-11-29"
+    series: [STABLE_USD]
+    phase: P2
+    probe: {url: "https://stablecoins.llama.fi/stablecoincharts/all", expect: json}
+  # dropped 2026-12-17: blockchain.com charts (docs now point to key/x402 access, terms unverifiable; hash rate comes
+  # from coinmetrics); funding/basis (Binance/Bybit geo-blocked or short free history; no verified keyless long source).
   mempool:
     name: "mempool.space (block height, hash rate)"
     license_class: attributed
     attribution: "Source: mempool.space."
     phase: P2
     probe: {url: "https://mempool.space/api/blocks/tip/height", expect: text}
-  coinmetrics:
-    name: "Coin Metrics Community API (MVRV; CC BY-NC 4.0)"
-    license_class: attributed
-    attribution: "Source: Coin Metrics Community Data (CC BY-NC 4.0)."
-    budget: {per_6s: 10}
-    phase: P3
-    note: "CapMVRVCur confirmed free on 2026-11-24 (CC BY-NC: no ads on the site)"
-    probe: {url: "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=CapMVRVCur&page_size=3", expect: json}
   # ------------------------------------------------------------- FX (client-side live conversion)
   open_er_api:
     name: "open.er-api.com (client-side FX, attribution)"

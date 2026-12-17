@@ -1,0 +1,10 @@
+# VI <-> EN glossary (btc)
+mvrv: {vi: "MVRV (tỷ lệ vốn hóa thị trường / vốn hóa thực)", en: "MVRV (market value to realized value)"}
+realized_cap: {vi: "vốn hóa thực", en: "realized cap"}
+active_addresses: {vi: "địa chỉ hoạt động", en: "active addresses"}
+hash_rate: {vi: "tốc độ băm", en: "hash rate"}
+halving: {vi: "halving (giảm một nửa phần thưởng khai thác)", en: "halving"}
+fear_greed: {vi: "chỉ số Sợ hãi & Tham lam", en: "Fear & Greed index"}
+stablecoin: {vi: "stablecoin (tiền mã hóa neo giá)", en: "stablecoin"}
+on_chain: {vi: "dữ liệu trên chuỗi", en: "on-chain data"}
+non_stationarity: {vi: "tính không dừng (quy luật thay đổi theo thời gian)", en: "non-stationarity"}

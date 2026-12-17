@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ..common import CONFIG, EconError, load_yaml
 
-Market = Literal["global_macro", "us_equities", "gold", "oil"]
+Market = Literal["global_macro", "us_equities", "gold", "oil", "btc"]
 
 
 class _C(BaseModel):

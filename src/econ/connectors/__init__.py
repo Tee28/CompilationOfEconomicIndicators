@@ -1,4 +1,4 @@
-"""`econ fetch`: pull indicators from fred / worldbank_pinksheet / oecd into the append-only store.
+"""`econ fetch`: pull indicators from fred / worldbank_pinksheet / oecd / crypto sources into the append-only store.
 
 A failing source degrades (reported, other sources continue); a missing key is a clear 'skipped'.
 Library API: fetch_all(specs, paths, asof, dry_run, budget_override) -> list[Outcome].
@@ -9,10 +9,11 @@ import pandas as pd
 
 from .. import registry, store
 from ..common import CONFIG, EconError, Paths, Result, load_yaml, redact, today
-from . import fred, oecd, pinksheet
+from . import crypto, fred, oecd, pinksheet
 from .base import Budget, Outcome
 
-SOURCES = ("fred", "worldbank_pinksheet", "oecd")
+CRYPTO = ("bitstamp", "coinmetrics", "alternative_me", "defillama")
+SOURCES = ("fred", "worldbank_pinksheet", "oecd") + CRYPTO
 DEFAULT_PER_RUN = 200
 REVISION_DAYS = {"D": 30, "W": 60, "M": 400, "Q": 800}
 
@@ -50,6 +51,7 @@ def fetch_all(specs, paths, asof, dry_run=False, budget=None, ids=None, source=N
     sel = _plan(specs, ids, source)
     budgets = {s: Budget(_per_run(srcs.get(s, {}), budget), s) for s in SOURCES}
     session = pinksheet.Session()
+    cm = crypto.CMSession()
     out: list[Outcome] = []
     for spec in sel:
         o = Outcome(spec.id, spec.source, "planned" if dry_run else "ok")
@@ -67,6 +69,8 @@ def fetch_all(specs, paths, asof, dry_run=False, budget=None, ids=None, source=N
                 df = fred.fetch(spec, since, b)
             elif spec.source == "oecd":
                 df = oecd.fetch(spec, since, b)
+            elif spec.source in CRYPTO:
+                df = crypto.fetch(spec, since, b, cm)
             else:
                 df = pinksheet.fetch(spec, since, b, session)
             hist = store.read_frame(spec.source, spec.series, asof, 0, paths)

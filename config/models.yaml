@@ -28,6 +28,7 @@ targets:                       # log change of the target series from the latest
   us_equities:  {indicator: sp500,     note: "S&P 500 price index, FRED daily (~10y history, internal licence)"}
   gold:         {indicator: gold_pink, note: "World Bank Pink Sheet monthly average gold price"}
   oil:          {indicator: oil_pink,  note: "World Bank Pink Sheet monthly crude average (WTI not used: internal)"}
+  btc:          {indicator: btc_usd,   note: "Bitstamp BTC/USD daily close (from 2011-08, internal licence: no levels on site)"}
 models:
   composite_ridge:
     version: 1
@@ -36,3 +37,12 @@ models:
     markets: [global_macro, us_equities, gold, oil]
     horizons: [short, medium]
     features: [growth, inflation_policy, financial_conditions]   # composite levels at the origin (NaN -> 0)
+  # Same method as composite_ridge (ridge-logit short, ridge + residual quantiles medium, same pinned l2), BTC-specific
+  # composites. Separate family so the publisher's family_for(market).features shows the BTC composites (T014).
+  btc_composite_ridge:
+    version: 1
+    card: btc-composite-ridge
+    status: challenger
+    markets: [btc]
+    horizons: [short, medium]     # medium headline = return band p10/p50/p90; p_up secondary only
+    features: [btc_onchain_valuation, btc_network_activity, btc_sentiment, btc_liquidity]

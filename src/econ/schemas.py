@@ -13,13 +13,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"  # 1.1.0: additive - MarketId gains "btc" (docs/adr/0002-btc-market.md)
 
 License = Literal["open", "attributed", "internal"]
 Confidence = Literal["High", "Med", "Low"]
 Direction = Literal["up", "down", "neutral"]
 HorizonKey = Literal["short", "medium"]  # short = 1-3m, medium = 6-12m (long = scenario bands, later)
-MarketId = Literal["global_macro", "us_equities", "gold", "oil"]
+MarketId = Literal["global_macro", "us_equities", "gold", "oil", "btc"]
 Date = str  # ISO yyyy-mm-dd (UTC); datetimes are ISO-8601 with Z
 
 

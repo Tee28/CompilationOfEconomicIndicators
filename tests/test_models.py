@@ -150,7 +150,7 @@ def ctx_origin(synth_store):
 
 def test_forecast_contract_and_charter(ctx_origin, synth_store):
     runs = {m: models.run_market(m, ORIGIN, synth_store, ctx_origin, CREATED) for m in ctx_origin.mcfg.targets}
-    assert set(runs) == {"global_macro", "us_equities", "gold", "oil"}
+    assert set(runs) == {"global_macro", "us_equities", "gold", "oil", "btc"}
     for m, r in runs.items():
         assert [h.key for h in r.horizons] == ["short", "medium"] and len(r.records) == 2
         for hf, rec in zip(r.horizons, r.records, strict=True):
@@ -171,7 +171,7 @@ def test_truncation_rows_after_origin_removed(tmp_path, ctx_origin, synth_store)
     trunc = Paths(data=tmp_path)
     df = synth_frame(specs, specs)
     store.append(df[pd.to_datetime(df["date"]) <= ORIGIN], trunc)
-    for m in ("us_equities", "gold"):
+    for m in ("us_equities", "gold", "btc"):
         a = models.run_market(m, ORIGIN, synth_store, ctx_origin, CREATED)
         b = models.run_market(m, ORIGIN, trunc, created_at=CREATED)
         assert [x.model_dump() for x in a.records] == [x.model_dump() for x in b.records]
@@ -230,3 +230,17 @@ def test_drivers_require_one_contribution_per_feature():
     assert [d.indicator for d in out] == ["B", "A"] and out[0].direction == "down"
     with pytest.raises(ValueError):
         _drivers(["A", "B"], np.array([0.1]), ccfg)
+
+
+def test_btc_model_uses_btc_composites(ctx_origin, synth_store):
+    """T014: btc is served by its own family (BTC composites as features, drivers = those composites), both
+    horizons; medium window is 6-12m (headline = band, p_up secondary)."""
+    fam = ctx_origin.mcfg.models[ctx_origin.mcfg.family_for("btc")]
+    assert ctx_origin.mcfg.targets["btc"].indicator == "btc_usd" and all(f.startswith("btc_") for f in fam.features)
+    r = models.run_market("btc", ORIGIN, synth_store, ctx_origin, CREATED)
+    assert [rec.model_id for rec in r.records] == ["btc.short.btc_composite_ridge.v1",
+                                                   "btc.medium.btc_composite_ridge.v1"]
+    assert [h.window for h in r.horizons] == ["1-3m", "6-12m"]
+    for hf in r.horizons:
+        assert {d.indicator for d in hf.drivers} == set(fam.features)
+        assert hf.return_band.p10 <= hf.return_band.p50 <= hf.return_band.p90
