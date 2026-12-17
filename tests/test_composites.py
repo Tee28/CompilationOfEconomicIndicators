@@ -7,11 +7,11 @@ import shutil
 import numpy as np
 import pandas as pd
 import pytest
+from tests.conftest import REPO, run_cli
 
 from econ import composites, registry, store
 from econ.common import EconError, Paths
 from econ.composites import engine
-from tests.conftest import REPO, run_cli
 
 ORIGIN = "2020-06-30"
 LATER = "2026-11-24"
@@ -239,3 +239,16 @@ def test_cmd_compute_writes_and_dry_run(tmp_path, full):
 def test_compute_help(root):
     r = run_cli(root, "compute", "--help")
     assert r.returncode == 0 and "--asof" in r.stdout and "--out-dir" in r.stdout
+
+
+def test_latest_requires_aligned_lengths():
+    from econ.schemas import CompositeSeries
+
+    base = dict(id="X", members=["A"], license="open", asof="2024-03-31", coverage=1.0)
+    cs = CompositeSeries(dates=["2024-01-31", "2024-02-29", "2024-03-31"], levels=[0.1, 0.2, None],
+                         percentiles=[10.0, 20.0, None], **base)
+    assert composites.latest(cs) == ("2024-02-29", 0.2, 20.0)
+    bad = CompositeSeries.model_construct(dates=["2024-01-31", "2024-02-29"], levels=[0.1],
+                                          percentiles=[10.0, 20.0], **base)
+    with pytest.raises(ValueError):
+        composites.latest(bad)

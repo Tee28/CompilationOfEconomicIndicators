@@ -8,7 +8,7 @@ from __future__ import annotations
 import pandas as pd
 
 from .. import registry, store
-from ..common import EconError, Paths, Result, load_yaml, redact, today, CONFIG
+from ..common import CONFIG, EconError, Paths, Result, load_yaml, redact, today
 from . import fred, oecd, pinksheet
 from .base import Budget, Outcome
 

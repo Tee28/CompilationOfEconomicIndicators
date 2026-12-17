@@ -17,7 +17,7 @@ from .. import store
 from ..common import EconError, Paths, Result, today, write_json
 from ..schemas import CompositeSeries, CompositeSummary
 from . import engine
-from .spec import CompositeSpec, CompositesConfig, derived_license, load  # noqa: F401  (re-export)
+from .spec import CompositesConfig, CompositeSpec, derived_license, load  # noqa: F401  (re-export)
 
 
 def _iso(ts) -> str:
@@ -98,8 +98,12 @@ def compute(asof, paths: Paths | None = None, config_dir=None) -> list[Composite
 
 
 def latest(cs: CompositeSeries) -> tuple[str | None, float | None, float | None]:
-    """(date, level, percentile) of the last point that has a percentile."""
-    for d, lv, p in zip(reversed(cs.dates), reversed(cs.levels), reversed(cs.percentiles)):
+    """(date, level, percentile) of the last point that has a percentile.
+    Lengths are equal by the CompositeSeries validator; the explicit check also covers post-construction
+    mutation (zip strict only fires at exhaustion, and the early return usually comes first)."""
+    if not len(cs.dates) == len(cs.levels) == len(cs.percentiles):
+        raise ValueError(f"composite {cs.id}: dates, levels, percentiles have unequal length")
+    for d, lv, p in zip(reversed(cs.dates), reversed(cs.levels), reversed(cs.percentiles), strict=True):
         if p is not None:
             return d, lv, p
     return None, None, None

@@ -7,11 +7,11 @@ import json
 import numpy as np
 import pandas as pd
 import pytest
+from tests.conftest import run_cli
 
 from econ import ledger, models, registry, store
 from econ.common import Paths
 from econ.schemas import ForecastRecord, Health, ReturnBand
-from tests.conftest import run_cli
 
 ORIGIN = "2020-06-30"
 LATER = "2026-11-24"

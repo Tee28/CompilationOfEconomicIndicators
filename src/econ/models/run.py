@@ -61,8 +61,10 @@ def _hash(obj) -> str:
 
 
 def _drivers(names, contrib, ccfg) -> list[Driver]:
+    """contrib = coef x x over exactly `names` (walk_forward keeps X's columns; fallback is zeros(len)).
+    strict=True: a dropped driver would let the narrative disagree with the published probability."""
     out = []
-    for n, c in sorted(zip(names, contrib), key=lambda t: -abs(t[1])):
+    for n, c in sorted(zip(names, contrib, strict=True), key=lambda t: -abs(t[1])):
         c = round(float(c), 4)
         out.append(Driver(indicator=n, label_vi=ccfg.composites[n].name_vi, contribution=c,
                           direction="neutral" if abs(c) < 1e-3 else ("up" if c > 0 else "down")))
@@ -154,7 +156,7 @@ def cmd_forecast(args) -> Result:
     lines = [f"forecast asof {asof}: {sum(len(r.records) for r in runs)} records"
              f"{' (dry-run, nothing written)' if dry else ''}"]
     for r in runs:
-        for hf, rec in zip(r.horizons, r.records):
+        for hf, rec in zip(r.horizons, r.records, strict=True):
             rep = r.reports[hf.key]
             b = hf.return_band
             lines.append(f"  {rec.model_id:<40} p_up {hf.p_up:.2f} band [{b.p10:+.3f} {b.p50:+.3f} {b.p90:+.3f}] "

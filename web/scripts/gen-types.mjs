@@ -1,13 +1,15 @@
 // Dump pydantic JSON schemas (src/econ/schemas.py) -> web/schema/*.json -> web/src/types/*.ts
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, readdirSync } from "node:fs";
 import { compile } from "json-schema-to-typescript";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const root = path.resolve(web, "..");
-const py = process.env.PYTHON || "python";
+// Python: $PYTHON, else the repo .venv when present (local dev), else `python` on PATH (CI).
+const venvPy = [path.join(root, ".venv", "Scripts", "python.exe"), path.join(root, ".venv", "bin", "python")].find((p) => existsSync(p));
+const py = process.env.PYTHON || venvPy || "python";
 const out = execFileSync(
   py,
   ["-c", "import json,sys;sys.path.insert(0,'src');from econ.schemas import json_schema;sys.stdout.buffer.write(json.dumps(json_schema()).encode())"],

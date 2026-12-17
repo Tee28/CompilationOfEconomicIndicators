@@ -18,6 +18,9 @@ data/
 web/node_modules/
 web/dist/
 web/public/data/
+# Generated from src/econ/schemas.py by `npm run gen:types`
+web/schema/
+web/src/types/
 
 # Work log (noisy; token stats are rebuilt from transcripts)
 work/activity.log

@@ -6,6 +6,7 @@ import argparse
 import numpy as np
 import pandas as pd
 import pytest
+from tests.conftest import run_cli, synth_frame
 
 from econ import models, registry, store
 from econ.backtest import stats
@@ -14,7 +15,6 @@ from econ.common import Paths
 from econ.models import data, spec
 from econ.models.fit import logit_ridge, ridge
 from econ.schemas import BaselineSkill, HorizonForecast, ReturnBand
-from tests.conftest import run_cli, synth_frame
 
 ORIGIN = "2020-06-30"
 LATER = "2026-11-24"
@@ -153,7 +153,7 @@ def test_forecast_contract_and_charter(ctx_origin, synth_store):
     assert set(runs) == {"global_macro", "us_equities", "gold", "oil"}
     for m, r in runs.items():
         assert [h.key for h in r.horizons] == ["short", "medium"] and len(r.records) == 2
-        for hf, rec in zip(r.horizons, r.records):
+        for hf, rec in zip(r.horizons, r.records, strict=True):
             assert rec.id == f"{m}|{rec.horizon}|{ORIGIN}|{rec.model_id}" and rec.model_id.endswith(".v1")
             assert rec.horizon in ("3m", "12m") and rec.baseline_rw_p_up == 0.5
             assert any(k.startswith("anchor:") for k in rec.data_asof)
@@ -218,3 +218,15 @@ def test_cli_help(root):
     for args in (("forecast", "--help"), ("ledger", "--help"), ("ledger", "score", "--help")):
         r = run_cli(root, *args)
         assert r.returncode == 0 and "usage" in r.stdout
+
+
+def test_drivers_require_one_contribution_per_feature():
+    from types import SimpleNamespace
+
+    from econ.models.run import _drivers
+
+    ccfg = SimpleNamespace(composites={n: SimpleNamespace(name_vi=n) for n in ("A", "B")})
+    out = _drivers(["A", "B"], np.array([0.1, -0.5]), ccfg)
+    assert [d.indicator for d in out] == ["B", "A"] and out[0].direction == "down"
+    with pytest.raises(ValueError):
+        _drivers(["A", "B"], np.array([0.1]), ccfg)

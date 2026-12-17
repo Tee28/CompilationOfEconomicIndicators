@@ -90,5 +90,5 @@ def cmd_ind_get(args) -> Result:
     else:
         n = max(1, min(int(args.tail), 20))
         lines.append(f"asof {ser.asof}{' STALE' if ser.stale else ''}, n={len(ser.dates)}; last {n}:")
-        lines += [f"  {d}  {v}" for d, v in list(zip(ser.dates, ser.values))[-n:]]
+        lines += [f"  {d}  {v}" for d, v in list(zip(ser.dates, ser.values, strict=True))[-n:]]
     return Result("\n".join(lines[:40]), data=ser.model_dump())

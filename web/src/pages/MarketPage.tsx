@@ -23,7 +23,7 @@ function Horizon({ h }: { h: HorizonForecast }) {
       <p>{h.narrative_vi}</p>
       <h4>{vi.drivers}</h4>
       <ul className="drivers">
-        {h.drivers.map((d) => (
+        {(h.drivers ?? []).map((d) => (
           <li key={d.indicator}>
             <span>
               {d.direction === "up" ? "▲" : "▼"} {d.label_vi}
@@ -56,7 +56,7 @@ function SeriesPanel({ s }: { s: SiteSeries }) {
         <p className="muted">{vi.internalSignal}</p>
       </section>
     );
-  const c = convert(s.unit, s.values, cur);
+  const c = convert(s.unit ?? "", s.values ?? [], cur);
   const last = c.values.at(-1);
   return (
     <section className="card">
@@ -66,7 +66,7 @@ function SeriesPanel({ s }: { s: SiteSeries }) {
       <p className="num">
         {fmtNum(last)} <span className="muted">{c.unit}</span>
       </p>
-      <SeriesChart dates={s.dates} values={c.values} unit={c.unit} label={`${vi.history}: ${s.name_vi}`} />
+      <SeriesChart dates={s.dates ?? []} values={c.values} unit={c.unit} label={`${vi.history}: ${s.name_vi}`} />
       <p className="muted">
         {vi.sources}: {s.attribution || "-"}
         {c.unit !== s.unit ? ` · ${vi.currencyNote}` : ""}
@@ -95,7 +95,7 @@ export function MarketPage() {
       </div>
       <h2>{vi.history}</h2>
       <div className="grid">
-        {data.series.map((x) => (
+        {(data.series ?? []).map((x) => (
           <SeriesPanel key={x.id} s={x} />
         ))}
       </div>
