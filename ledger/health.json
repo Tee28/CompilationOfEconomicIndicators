@@ -1,7 +1,7 @@
 {
  "schema_version": "1.0.0",
  "asof": "2026-12-17",
- "last_run": "2026-12-17T14:20:27Z",
+ "last_run": "2026-12-17T15:02:29Z",
  "sources": {
   "baa10y": {
    "ok": true,
@@ -84,12 +84,12 @@
    "note": ""
   },
   "nfci": {
-   "ok": false,
-   "status": "failed",
-   "last_obs": null,
-   "lag_days": null,
-   "fails": 1,
-   "note": "no stored data; fetch failed: EconError: ReadTimeout: HTTPSConnectionPool(host='api.stlouisfed.org', port=443): Read timed out. (read ti"
+   "ok": true,
+   "status": "degraded",
+   "last_obs": "2026-12-11",
+   "lag_days": 6,
+   "fails": 0,
+   "note": "range"
   },
   "oecd_cli": {
    "ok": true,
@@ -150,8 +150,8 @@
   "vix": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-15",
-   "lag_days": 2,
+   "last_obs": "2026-12-16",
+   "lag_days": 1,
    "fails": 0,
    "note": ""
   },
