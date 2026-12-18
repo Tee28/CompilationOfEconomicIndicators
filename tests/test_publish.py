@@ -425,7 +425,10 @@ def test_no_skill_published_page_and_climatology_band(synth_store, tmp_path):
     for h in r.horizons:
         h.return_band = ReturnBand(p10=log["p10"], p50=log["p50"], p90=log["p90"])
         h.confidence = "Low"
-    files = build_files("2026-11-20", paths, runs=runs)
+    with pytest.MonkeyPatch.context() as mp:  # btc is on publish.hold; this test checks its page contract
+        real = publish_mod.cfg
+        mp.setattr(publish_mod, "cfg", lambda p, d=None, *a, **k: [] if p == "publish.hold" else real(p, d, *a, **k))
+        files = build_files("2026-11-20", paths, runs=runs)
     page = MarketPage.model_validate_json(files["btc"])
     for h in page.horizons:
         assert h.skill_state == "no_skill" and h.p_up is None and h.band_source == "climatology"
