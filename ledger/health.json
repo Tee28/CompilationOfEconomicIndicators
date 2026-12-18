@@ -1,12 +1,12 @@
 {
  "schema_version": "1.1.0",
- "asof": "2026-12-17",
- "last_run": "2026-12-17T16:46:27Z",
+ "asof": "2026-12-18",
+ "last_run": "2026-12-18T02:22:00Z",
  "sources": {
   "baa10y": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-15",
+   "last_obs": "2026-12-16",
    "lag_days": 2,
    "fails": 0,
    "note": ""
@@ -14,7 +14,7 @@
   "brent": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-10",
+   "last_obs": "2026-12-11",
    "lag_days": 7,
    "fails": 0,
    "note": ""
@@ -22,7 +22,7 @@
   "btc_active_addr": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-15",
+   "last_obs": "2026-12-16",
    "lag_days": 2,
    "fails": 0,
    "note": ""
@@ -30,7 +30,7 @@
   "btc_fng": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-16",
+   "last_obs": "2026-12-17",
    "lag_days": 1,
    "fails": 0,
    "note": ""
@@ -38,7 +38,7 @@
   "btc_hashrate": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-15",
+   "last_obs": "2026-12-16",
    "lag_days": 2,
    "fails": 0,
    "note": ""
@@ -46,7 +46,7 @@
   "btc_mvrv": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-15",
+   "last_obs": "2026-12-16",
    "lag_days": 2,
    "fails": 0,
    "note": ""
@@ -54,7 +54,7 @@
   "btc_price_cm": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-15",
+   "last_obs": "2026-12-16",
    "lag_days": 2,
    "fails": 0,
    "note": ""
@@ -62,7 +62,7 @@
   "btc_usd": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-16",
+   "last_obs": "2026-12-17",
    "lag_days": 1,
    "fails": 0,
    "note": ""
@@ -71,14 +71,14 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-11-01",
-   "lag_days": 46,
+   "lag_days": 47,
    "fails": 0,
    "note": ""
   },
   "dgs10": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-15",
+   "last_obs": "2026-12-16",
    "lag_days": 2,
    "fails": 0,
    "note": ""
@@ -86,7 +86,7 @@
   "dgs2": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-15",
+   "last_obs": "2026-12-16",
    "lag_days": 2,
    "fails": 0,
    "note": ""
@@ -95,7 +95,7 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-11-01",
-   "lag_days": 46,
+   "lag_days": 47,
    "fails": 0,
    "note": ""
   },
@@ -103,7 +103,7 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-11-01",
-   "lag_days": 46,
+   "lag_days": 47,
    "fails": 0,
    "note": ""
   },
@@ -111,7 +111,7 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-12-16",
-   "lag_days": 1,
+   "lag_days": 2,
    "fails": 0,
    "note": ""
   },
@@ -119,15 +119,15 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-12-12",
-   "lag_days": 5,
+   "lag_days": 6,
    "fails": 0,
    "note": ""
   },
   "indpro": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-10-01",
-   "lag_days": 77,
+   "last_obs": "2026-11-01",
+   "lag_days": 47,
    "fails": 0,
    "note": ""
   },
@@ -135,7 +135,7 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-12-11",
-   "lag_days": 6,
+   "lag_days": 7,
    "fails": 0,
    "note": ""
   },
@@ -143,7 +143,7 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-11-01",
-   "lag_days": 46,
+   "lag_days": 47,
    "fails": 0,
    "note": ""
   },
@@ -151,7 +151,7 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-11-01",
-   "lag_days": 46,
+   "lag_days": 47,
    "fails": 0,
    "note": ""
   },
@@ -159,7 +159,7 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-11-01",
-   "lag_days": 46,
+   "lag_days": 47,
    "fails": 0,
    "note": ""
   },
@@ -167,14 +167,14 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-12-16",
-   "lag_days": 1,
+   "lag_days": 2,
    "fails": 0,
    "note": ""
   },
   "stable_supply": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-15",
+   "last_obs": "2026-12-16",
    "lag_days": 2,
    "fails": 0,
    "note": ""
@@ -182,7 +182,7 @@
   "t10y2y": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-16",
+   "last_obs": "2026-12-17",
    "lag_days": 1,
    "fails": 0,
    "note": ""
@@ -191,14 +191,14 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-11-01",
-   "lag_days": 46,
+   "lag_days": 47,
    "fails": 0,
    "note": ""
   },
   "usd_broad": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-10",
+   "last_obs": "2026-12-11",
    "lag_days": 7,
    "fails": 0,
    "note": ""
@@ -207,14 +207,14 @@
    "ok": true,
    "status": "ok",
    "last_obs": "2026-12-16",
-   "lag_days": 1,
+   "lag_days": 2,
    "fails": 0,
    "note": ""
   },
   "wti": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-10",
+   "last_obs": "2026-12-11",
    "lag_days": 7,
    "fails": 0,
    "note": ""
