@@ -1,7 +1,7 @@
 {
- "schema_version": "1.1.0",
+ "schema_version": "1.2.0",
  "asof": "2026-12-18",
- "last_run": "2026-12-18T02:22:00Z",
+ "last_run": "2026-12-18T14:43:57Z",
  "sources": {
   "baa10y": {
    "ok": true,
@@ -206,8 +206,8 @@
   "vix": {
    "ok": true,
    "status": "ok",
-   "last_obs": "2026-12-16",
-   "lag_days": 2,
+   "last_obs": "2026-12-17",
+   "lag_days": 1,
    "fails": 0,
    "note": ""
   },
