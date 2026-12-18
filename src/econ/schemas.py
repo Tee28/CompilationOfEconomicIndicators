@@ -13,11 +13,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-SCHEMA_VERSION = "1.1.0"  # 1.1.0: additive - MarketId gains "btc" (docs/adr/0002-btc-market.md)
+SCHEMA_VERSION = "1.2.0"  # 1.1.0: MarketId gains "btc" (ADR 0002); 1.2.0: no_skill state (horizon skill_state/
+# skill_fail/band_source/base_rate, p_up nullable), Overview/MarketPage.attributions, MarketSummary.skill_state_*
+# (additive; p_up/p_up_short/p_up_medium now nullable: consumers must null-check)
 
 License = Literal["open", "attributed", "internal"]
 Confidence = Literal["High", "Med", "Low"]
 Direction = Literal["up", "down", "neutral"]
+SkillState = Literal["ok", "no_skill"]
+BandSource = Literal["model", "climatology"]
 HorizonKey = Literal["short", "medium"]  # short = 1-3m, medium = 6-12m (long = scenario bands, later)
 MarketId = Literal["global_macro", "us_equities", "gold", "oil", "btc"]
 Date = str  # ISO yyyy-mm-dd (UTC); datetimes are ISO-8601 with Z
@@ -124,8 +128,10 @@ class CompositeSummary(_M):
 class MarketSummary(_M):
     id: MarketId
     name_vi: str
-    p_up_short: float = Field(ge=0, le=1)
-    p_up_medium: float = Field(ge=0, le=1)
+    p_up_short: float | None = Field(default=None, ge=0, le=1, description="null when skill_state_short == no_skill")
+    p_up_medium: float | None = Field(default=None, ge=0, le=1, description="null when skill_state_medium == no_skill")
+    skill_state_short: SkillState = "ok"
+    skill_state_medium: SkillState = "ok"
     confidence_short: Confidence
     confidence_medium: Confidence
     label: str
@@ -137,6 +143,7 @@ class Overview(_M):
     asof: Date
     composites: list[CompositeSummary]
     markets: list[MarketSummary]
+    attributions: list[str] = Field(default_factory=list, description="Credits of every non-internal source behind the site")
     disclaimer_vi: str = "Không phải lời khuyên đầu tư"
 
 
@@ -169,11 +176,29 @@ class Driver(_M):
     direction: Direction
 
 
+class BaseRate(_M):
+    """Climatology (unconditional history) over a fixed window: the headline in no_skill state."""
+
+    window: str  # "training" | "full_history"
+    start: Date | None = None
+    end: Date | None = None
+    n: int = Field(ge=0)
+    n_indep: int = Field(ge=0)
+    p_up: float = Field(ge=0, le=1, description="share of historical horizons with a positive return")
+
+
 class HorizonForecast(_M):
     key: HorizonKey
     window: Literal["1-3m", "6-12m"]
-    p_up: float = Field(ge=0, le=1)
-    return_band: ReturnBand
+    p_up: float | None = Field(default=None, ge=0, le=1,
+                               description="Model P(up); null (withheld) when skill_state == no_skill")
+    skill_state: SkillState = "ok"
+    skill_fail: list[str] = Field(default_factory=list, description="why no_skill (rule ids)")
+    band_source: BandSource = "model"
+    base_rate: BaseRate | None = Field(default=None, description="climatology; required when no_skill")
+    return_band: ReturnBand = Field(
+        description="Published SIMPLE returns (expm1 of the model's log-return quantiles), e.g. 1.25 = +125%. "
+                    "Converted once in econ.publish; the ledger quantiles stay log returns.")
     confidence: Confidence
     skill: BaselineSkill
     drivers: list[Driver] = Field(default_factory=list)
@@ -185,6 +210,15 @@ class HorizonForecast(_M):
             raise ValueError("a model that does not beat its baselines must ship with confidence Low")
         if (self.key, self.window) not in (("short", "1-3m"), ("medium", "6-12m")):
             raise ValueError("key/window mismatch")
+        if self.skill_state == "no_skill":
+            if self.p_up is not None:
+                raise ValueError("no_skill: model p_up must be withheld")
+            if self.base_rate is None:
+                raise ValueError("no_skill: base_rate (climatology) is required")
+            if self.confidence != "Low":
+                raise ValueError("no_skill implies confidence Low")
+        elif self.p_up is None:
+            raise ValueError("p_up is required unless skill_state == no_skill")
         return self
 
 
@@ -195,6 +229,7 @@ class MarketPage(_M):
     asof: Date
     horizons: list[HorizonForecast]
     series: list[SiteSeries] = Field(default_factory=list)
+    attributions: list[str] = Field(default_factory=list, description="Credits of non-internal sources feeding this page")
     narrative_vi: str
     disclaimer_vi: str = "Không phải lời khuyên đầu tư"
 
@@ -210,7 +245,7 @@ class ForecastRecord(_M):
     market: MarketId
     model_id: str
     p_up: float = Field(ge=0, le=1)
-    quantiles: ReturnBand
+    quantiles: ReturnBand = Field(description="LOG-return quantiles (ledger/internal; never shown as % without expm1).")
     baseline_rw_p_up: float = Field(ge=0, le=1)
     baseline_clim_p_up: float = Field(ge=0, le=1)
     features_hash: str

@@ -92,6 +92,29 @@ def coverage(y, lo, hi) -> float:
     return NAN if not len(y) else float(np.mean((y >= np.asarray(lo)) & (y <= np.asarray(hi))))
 
 
+def skill_state(label: str, m: dict, rule) -> tuple[str, list[str]]:
+    """('ok' | 'no_skill', failing metric ids) from the published label and OOS metrics `m` (spec.SkillStateRule).
+    no_skill = label in rule.labels AND any trigger metric (rule.no_skill_if_le: harm-only, calib_slope /
+    pinball_skill_clim) <= its threshold; a missing/NaN trigger fails (no evidence). Other metrics are ignored."""
+    if label not in rule.labels:
+        return "ok", []
+    bad = [k for k, thr in rule.no_skill_if_le.items()
+           if m.get(k) is None or not np.isfinite(m[k]) or m[k] <= thr]
+    return ("no_skill" if bad else "ok"), bad
+
+
+def climatology(y, taus, h: int) -> dict:
+    """Unconditional climatology of log returns `y` (overlapping monthly origins, horizon h months): base rate
+    P(up), log-return quantiles keyed p05/p10/..., n and the approx. independent count n // h. LOG values (internal)."""
+    y = np.asarray(y, float)
+    y = y[np.isfinite(y)]
+    if not len(y):
+        return {"n": 0, "n_indep": 0, "p_up": None, "log_quantiles": {}}
+    q = np.quantile(y, taus)
+    return {"n": int(len(y)), "n_indep": int(len(y) // max(h, 1)), "p_up": round(float((y > 0).mean()), 6),
+            "log_quantiles": {f"p{round(t * 100):02d}": round(float(v), 6) for t, v in zip(taus, q, strict=True)}}
+
+
 def confidence(m: dict, rule, medium: bool = False) -> tuple[str, bool]:
     """(label, beats_baselines) from OOS metrics `m`. Low unless the model beats BOTH baselines (Brier skill
     > 0; medium also needs pinball skill > 0 vs climatology) and n_eff >= rule.low_below_n_eff.

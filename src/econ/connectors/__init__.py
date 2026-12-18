@@ -8,7 +8,7 @@ from __future__ import annotations
 import pandas as pd
 
 from .. import registry, store
-from ..common import CONFIG, EconError, Paths, Result, load_yaml, redact, today
+from ..common import CONFIG, EconError, Paths, Result, load_env, load_yaml, redact, today
 from . import crypto, fred, oecd, pinksheet
 from .base import Budget, Outcome
 
@@ -87,6 +87,7 @@ def fetch_all(specs, paths, asof, dry_run=False, budget=None, ids=None, source=N
 
 
 def cmd_fetch(args) -> Result:
+    load_env()  # local runs: pick up FRED_API_KEY etc. from .env (never overrides real env)
     paths = Paths.from_args(args)
     asof = getattr(args, "asof", None) or today()
     specs = registry.load()

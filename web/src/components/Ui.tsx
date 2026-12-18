@@ -46,6 +46,14 @@ export function ProbBar({ p, label }: { p: number; label: string }) {
   );
 }
 
+export function NoSkillBadge() {
+  return (
+    <span className="badge warn" title={vi.noSkillHint}>
+      {vi.noSkill}
+    </span>
+  );
+}
+
 export function Disclaimer() {
   return <p className="disclaimer">{vi.disclaimer}</p>;
 }

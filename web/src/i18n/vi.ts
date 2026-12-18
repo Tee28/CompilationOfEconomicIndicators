@@ -9,12 +9,22 @@ export const vi = {
   fredLine:
     "Dữ liệu kinh tế do FRED® (Federal Reserve Bank of St. Louis) cung cấp. Sản phẩm này dùng API của FRED nhưng không được FRED chứng thực.",
   sources: "Nguồn",
+  sourcesDefault: "FRED, EIA, alternative.me, Coin Metrics",
   composites: "Chỉ số tổng hợp",
   markets: "Thị trường",
   level: "Mức",
   percentile: "Phân vị",
+  meterAria: (n: number, label: string) => `Mức ${n} trên 5: ${label}`,
   pUp: "P(tăng)",
   pUpNeutral: "Mốc 50% = trung lập",
+  noSkill: "Mô hình chưa có kỹ năng",
+  noSkillHint: "Mô hình chưa vượt đường cơ sở nên không công bố P(tăng); chỉ hiển thị tần suất lịch sử.",
+  baseRate: "Tần suất lịch sử",
+  baseRateDetail: (pct: string, n: number, nIndep: number, start?: string | null, end?: string | null) =>
+    `Tần suất lịch sử tăng ${pct} (n=${n}, n độc lập=${nIndep}${start && end ? `, ${start} đến ${end}` : ""})`,
+  climBand: "Dải khí hậu (lịch sử)",
+  modelBand: "Dải theo mô hình",
+  skillFail: "Lý do chưa đạt",
   pUpSecondary: "P(tăng) tham khảo",
   btc: {
     risksTitle: "Lưu ý rủi ro tiền mã hóa",

@@ -176,6 +176,7 @@ def test_truncation_rows_after_origin_removed(tmp_path, ctx_origin, synth_store)
         b = models.run_market(m, ORIGIN, trunc, created_at=CREATED)
         assert [x.model_dump() for x in a.records] == [x.model_dump() for x in b.records]
         assert [x.model_dump() for x in a.horizons] == [x.model_dump() for x in b.horizons]
+        assert a.reports == b.reports  # incl. skill_state + climatology (full-history window for btc medium)
 
 
 def test_live_forecast_equals_later_backtest_prediction(ctx_origin, synth_store):
@@ -244,3 +245,106 @@ def test_btc_model_uses_btc_composites(ctx_origin, synth_store):
     for hf in r.horizons:
         assert {d.indicator for d in hf.drivers} == set(fam.features)
         assert hf.return_band.p10 <= hf.return_band.p50 <= hf.return_band.p90
+
+
+# ------------------------------------------------------------------ T020: skill_state (B1) + climatology (B4)
+def test_skill_state_rule_from_config():
+    """B1 harm-only rule (ADR 0003) is generic and lives in config/models.yaml: no_skill iff label Low AND
+    (calib_slope <= 0 OR pinball_skill_clim <= 0); NaN/missing among these = no evidence = no_skill. bss_clim is
+    information only (not beating climatology = Low, not harm). Non-Low labels are never no_skill."""
+    rule = spec.load(specs=registry.load()).defaults.skill_state
+    assert rule.labels == ["Low"] and rule.no_skill_if_le == {"calib_slope": 0.0, "pinball_skill_clim": 0.0}
+    assert spec.SkillStateRule().no_skill_if_le == rule.no_skill_if_le  # code default == config
+    good = dict(bss_clim=0.02, calib_slope=0.9, pinball_skill_clim=0.01)
+    assert stats.skill_state("Low", good, rule) == ("ok", [])
+    # harm: anti-calibrated slope, or band worse than climatology (boundary 0 included)
+    assert stats.skill_state("Low", {**good, "calib_slope": -5.4}, rule) == ("no_skill", ["calib_slope"])
+    assert stats.skill_state("Low", {**good, "calib_slope": 0.0}, rule) == ("no_skill", ["calib_slope"])
+    assert stats.skill_state("Low", {**good, "pinball_skill_clim": -0.047}, rule) == ("no_skill",
+                                                                                     ["pinball_skill_clim"])
+    # not beating climatology on Brier is NOT harm: stays ok (published as Low), whatever bss_clim is
+    for bss in (0.0, -0.3, float("nan"), None):
+        assert stats.skill_state("Low", {**good, "bss_clim": bss}, rule) == ("ok", [])
+    assert stats.skill_state("Low", {"calib_slope": 0.9, "pinball_skill_clim": 0.01}, rule) == ("ok", [])
+    # missing/NaN trigger metric = no evidence = no_skill
+    assert stats.skill_state("Low", {**good, "calib_slope": float("nan")}, rule) == ("no_skill", ["calib_slope"])
+    assert stats.skill_state("Low", {**good, "pinball_skill_clim": float("nan")}, rule) == ("no_skill",
+                                                                                         ["pinball_skill_clim"])
+    assert stats.skill_state("Low", {**good, "calib_slope": None}, rule) == ("no_skill", ["calib_slope"])
+    assert stats.skill_state("Low", {}, rule) == ("no_skill", ["calib_slope", "pinball_skill_clim"])
+    # non-Low labels are never no_skill, even with harm or missing metrics
+    for lab in ("Med", "High"):
+        assert stats.skill_state(lab, {**good, "calib_slope": -1.0, "pinball_skill_clim": -0.1}, rule) == ("ok", [])
+        assert stats.skill_state(lab, {}, rule) == ("ok", [])
+
+
+def test_climatology_quantiles_and_counts():
+    y = np.linspace(-1.0, 1.0, 101)
+    c = stats.climatology(y, spec.Defaults().climatology_taus, 12)
+    q = c["log_quantiles"]
+    assert list(q) == ["p05", "p10", "p25", "p50", "p75", "p90", "p95"] and q["p50"] == pytest.approx(0.0)
+    assert list(q.values()) == sorted(q.values()) and c["n"] == 101 and c["n_indep"] == 8
+    assert c["p_up"] == pytest.approx(50 / 101, abs=1e-6)
+    assert stats.climatology([], (0.1, 0.5, 0.9), 3) == {"n": 0, "n_indep": 0, "p_up": None, "log_quantiles": {}}
+    with pytest.raises(ValueError):
+        spec.Defaults(climatology_taus=(0.25, 0.5, 0.75))
+
+
+def test_full_history_climatology_is_as_of_and_ignores_feature_grid():
+    """full_history uses every month-end origin since the target's first obs (not the shorter feature grid);
+    truncation: corrupting/removing target rows known after the as-of date leaves it unchanged."""
+    from econ.models.run import climatology_labels
+
+    X, rows = _planted(0.0)
+    late_grid = X.iloc[120:]  # features start 10 years after the target
+    live = pd.Timestamp("2018-06-30")
+    tgt = data.Target(rows, "M", 12)
+    walk_forward(late_grid[late_grid.index <= live], tgt, live, 12, 30.0, D, True)
+    train = climatology_labels(tgt, live, "training")
+    full = climatology_labels(tgt, live, "full_history")
+    assert train.index.min() == late_grid.index[0] and full.index.min() < pd.Timestamp("2000-03-01")
+    assert len(full) > len(train) and (full["known_at"] <= live).all()
+    bad = rows.copy()
+    late = bad["known_at"] > live
+    bad.loc[late, "value"] *= 7.0
+    for r in (bad, rows[~late]):
+        pd.testing.assert_frame_equal(full, climatology_labels(data.Target(r, "M", 12), live, "full_history"))
+
+
+def test_reports_expose_skill_state_and_btc_medium_climatology_band(ctx_origin, synth_store):
+    """Contract for publish: reports[hk] carries skill_state/skill_fail/band_source/model_band/climatology;
+    btc medium publishes the full-history climatology band (LOG, confidence Low) while the ledger record keeps the
+    model's own p_up and quantiles."""
+    d = ctx_origin.mcfg.defaults
+    for mk in ctx_origin.mcfg.targets:
+        r = models.run_market(mk, ORIGIN, synth_store, ctx_origin, CREATED)
+        for hf, rec in zip(r.horizons, r.records, strict=True):
+            rep = r.reports[hf.key]
+            assert (rep["skill_state"], rep["skill_fail"]) == stats.skill_state(
+                hf.confidence, {k: (float("nan") if v is None else v) for k, v in rep["oos"].items()}, d.skill_state)
+            c = rep["climatology"]
+            assert set(c) == {"window", "start", "end", "n", "n_indep", "p_up", "log_quantiles"}
+            assert c["end"] <= ORIGIN and rep["model_band"] == rec.quantiles.model_dump()
+            if mk == "btc" and hf.key == "medium":
+                assert rep["band_source"] == "climatology" and c["window"] == "full_history"
+                assert hf.confidence == "Low" and rep["confidence"] == "Low"
+                assert hf.return_band.model_dump() == {k: c["log_quantiles"][k] for k in ("p10", "p50", "p90")}
+                assert c["start"] < rep["oos"].get("first", ORIGIN)  # longer than the model's sample
+            else:
+                assert rep["band_source"] == "model" and c["window"] == "training"
+                assert hf.return_band == rec.quantiles
+                assert c["p_up"] == rec.baseline_clim_p_up  # same training-window base rate as the ledger baseline
+
+
+def test_models_config_rejects_band_override_for_unserved_horizon(tmp_path):
+    import shutil
+
+    from econ.common import CONFIG, EconError
+
+    shutil.copytree(CONFIG, tmp_path / "config")
+    p = tmp_path / "config" / "models.yaml"
+    txt = p.read_text(encoding="utf-8")
+    p.write_text(txt.replace("horizons: [short, medium]     # medium headline", "horizons: [short]     # x"),
+                 encoding="utf-8")
+    with pytest.raises(EconError, match="published_band for horizon medium"):
+        spec.load(tmp_path / "config", registry.load())

@@ -19,6 +19,13 @@ defaults:
     high_min_n_eff: 30
     high_max_p: 0.05           # DM-HLN vs random walk AND Clark-West vs climatology
     high_slope: [0.8, 1.2]     # reliability (calibration) slope
+  skill_state:                 # B1 harm-only (docs/adr/0003; Owner 2026-12-18), ALL markets, a priori round 0:
+    labels: [Low]              # no_skill iff the published label is one of these AND evidence of HARM:
+    no_skill_if_le:            # any metric below <= threshold (missing/NaN = no evidence = no_skill)
+      calib_slope: 0.0         # reliability slope (<= 0: anti-calibrated, deviation from base rate points wrong way)
+      pinball_skill_clim: 0.0  # mean pinball (p10/p50/p90) skill vs unconditional quantiles (<= 0: worse band)
+    # bss_clim is NOT a trigger (not beating climatology = label Low, not harm); still published in oos metrics
+  climatology_taus: [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95]   # unconditional LOG-return quantiles exposed
 horizons:                      # HorizonKey in schemas.py
   short: {months: 3, window: "1-3m", l2: 10.0}    # headline P(up) from the ridge-logit
   medium: {months: 12, window: "6-12m", l2: 30.0} # headline return band p10/p50/p90 from ridge + residual quantiles
@@ -46,3 +53,7 @@ models:
     markets: [btc]
     horizons: [short, medium]     # medium headline = return band p10/p50/p90; p_up secondary only
     features: [btc_onchain_valuation, btc_network_activity, btc_sentiment, btc_liquidity]
+    # B4 (Owner 2026-12-18, fixed before looking): medium band = climatology over the FULL BTC history (every
+    # month-end origin since 2011-08, labels known at the as-of date), confidence Low. Short keeps the training window.
+    climatology_window: {medium: full_history}
+    published_band: {medium: climatology}

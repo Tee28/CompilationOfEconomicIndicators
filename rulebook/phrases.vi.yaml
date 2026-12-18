@@ -12,7 +12,10 @@ _meta:
     short.baseline_note: [n_eff]
     medium.headline: [market_name, horizon, p10, p50, p90, confidence_vi, asof]
     medium.skew: [p50]
-    medium.scenario: [p10, p90, driver]
+    medium.scenario: [p10, p90]
+    medium.no_skill: [market_name, horizon, p_clim, p10, p90, asof]
+    medium.climatology_band: []
+    short.no_skill: [market_name, horizon, p_clim, p10, p90, asof]
     driver.up: [driver]
     driver.down: [driver]
     driver.none: []
@@ -24,6 +27,9 @@ _meta:
     btc.long_band: [horizon, p10, p50, p90, confidence_vi, asof]
     btc.long_secondary: [p_up, horizon]
     btc.low_confidence: []
+    btc.climatology_caveat: []
+    no_skill.label: []
+    no_skill.signals_prefix: []
     disclaimer: []
     data_asof: [asof]
   banned_words: ["nên mua", "nên bán", "chắc chắn", "đảm bảo", "khuyến nghị", "cơ hội vàng", "bắt đáy"]
@@ -52,6 +58,7 @@ prob_phrase:
   b0_15: "rất khó tăng"
 
 short:
+  no_skill: "{market_name}, {horizon}: mô hình hiện cho kết quả kém hơn mức nền (climatology) nên chỉ hiển thị khoảng nền, độ tin cậy Thấp. Tần suất lịch sử: giá tăng trong {p_clim} số giai đoạn 3 tháng; dải lịch sử {p10} đến {p90} (tính đến {asof})."
   headline: "{market_name}: {prob_phrase} ({p_up}) trong {horizon}, độ tin cậy {confidence_vi} (tính đến {asof})."
   confidence_note:
     High: "Mô hình đã vượt các mức so sánh cơ bản trong kiểm định ngoài mẫu."
@@ -63,9 +70,16 @@ short:
 medium:
   headline: "{market_name}: trong {horizon}, lợi suất kỳ vọng nằm trong khoảng {p10} đến {p90}, giá trị trung vị {p50}; độ tin cậy {confidence_vi} (tính đến {asof})."
   skew:
-    pos: "Trung vị dương ({p50}) cho thấy phân phối hơi lệch về phía tăng, nhưng dải rộng nghĩa là kết quả giảm vẫn có thể xảy ra."
-    neg: "Trung vị âm ({p50}) cho thấy phân phối hơi lệch về phía giảm, nhưng dải rộng nghĩa là kết quả tăng vẫn có thể xảy ra."
-  scenario: "Nếu {driver} tiếp tục diễn biến như hiện nay thì lợi suất có thể tiến gần {p90}; nếu xu hướng đảo chiều thì có thể gần {p10}."
+    pos: "Trung vị của dải là {p50}, là điểm giữa của phân phối chứ không phải dự báo điểm; kết quả thấp hơn dải vẫn có thể xảy ra."
+    neg: "Trung vị của dải là {p50}, là điểm giữa của phân phối chứ không phải dự báo điểm; kết quả cao hơn dải vẫn có thể xảy ra."
+    flat: "Trung vị của dải là {p50}, gần mức không; dải rộng nghĩa là cả tăng lẫn giảm đều có thể xảy ra."
+  scenario: "Hai đầu của dải là kịch bản giảm gần {p10} và kịch bản tăng gần {p90}; đây là biên của phân phối, không phải mục tiêu giá, và kết quả nằm ngoài dải vẫn có thể xảy ra."
+  no_skill: "{market_name}, {horizon}: mô hình hiện cho kết quả kém hơn mức nền (climatology) nên chỉ hiển thị khoảng nền, độ tin cậy Thấp. Tần suất lịch sử: giá tăng trong {p_clim} số giai đoạn; dải lịch sử {p10} đến {p90} (tính đến {asof})."
+  climatology_band: "Dải khí hậu/lịch sử toàn bộ dữ liệu, không phải dự báo của mô hình."
+
+no_skill:
+  label: "Kém hơn mức nền"
+  signals_prefix: "Tín hiệu hiện tại (chỉ để tham khảo, không phải lý do của con số trên):"
 
 # Drivers: direction comes from model contribution sign, so it always matches the headline model.
 driver:
@@ -91,6 +105,7 @@ btc_drivers:
 btc:
   long_band: "Bitcoin: trong {horizon}, lợi suất kỳ vọng nằm trong khoảng {p10} (p10) đến {p90} (p90), trung vị {p50}; độ tin cậy {confidence_vi} (tính đến {asof})."
   long_secondary: "Tham khảo thêm: xác suất giá tăng trong {horizon} là {p_up}, không phải kết luận chính."
+  climatology_caveat: "Lưu ý: dải này là phân phối lịch sử không điều kiện của toàn bộ dữ liệu Bitcoin, chịu ảnh hưởng lớn của những năm tăng trưởng đột biến ban đầu. Đây không phải dự báo, và độ bất định rất lớn; kết quả nằm ngoài dải vẫn có thể xảy ra."
   low_confidence: "Độ tin cậy Thấp: mô hình chưa vượt mức so sánh cơ bản; giá Bitcoin biến động mạnh và các quy luật cũ có thể ngừng đúng."
 risk:
   crypto: "Rủi ro tiền mã hóa: giá có thể biến động mạnh trong thời gian ngắn, thị trường ít được giám sát và có thể mất phần lớn giá trị. Không phải lời khuyên đầu tư."

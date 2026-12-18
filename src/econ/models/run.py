@@ -71,6 +71,34 @@ def _drivers(names, contrib, ccfg) -> list[Driver]:
     return out
 
 
+def climatology_labels(target, live, window: str) -> pd.DataFrame:
+    """Labels (index origin, column y = log return) known at `live` for the climatology window.
+    training: the walk-forward's own origin grid (target already prepared on it); full_history: every month-end
+    origin from the target's first observation known at `live`. Both as-of: labels_at(live) only uses rows known then."""
+    live = pd.Timestamp(live)
+    if window == "full_history":
+        t = data.Target(target.rows, target.freq, target.h)
+        known = t.first[t.first <= live]
+        if known.empty:
+            return pd.DataFrame({"y": []})
+        t.prepare(pd.date_range(known.index.min(), live, freq="ME"))
+        return t.labels_at(live)
+    return target.labels_at(live) if hasattr(target, "_o") else pd.DataFrame({"y": []})
+
+
+def _climatology(target, live, window: str, months: int, taus) -> dict:
+    lab = climatology_labels(target, live, window)
+    span = (str(lab.index.min().date()), str(lab.index.max().date())) if len(lab) else (None, None)
+    return {"window": window, "start": span[0], "end": span[1],
+            **stats.climatology(lab["y"].to_numpy(), taus, months)}
+
+
+def _published_band(src: str, band: ReturnBand, clim: dict) -> ReturnBand:
+    """The band the site shows: the model's, or the climatology p10/p50/p90 (LOG; publish converts with expm1)."""
+    cq = clim["log_quantiles"]
+    return ReturnBand(p10=cq["p10"], p50=cq["p50"], p90=cq["p90"]) if src == "climatology" and cq else band
+
+
 def _report(bt: dict, model_id: str, target: str, label: str, beats: bool) -> dict:
     clean = lambda m: {k: (None if isinstance(v, float) and not np.isfinite(v) else v) for k, v in m.items()}  # noqa: E731
     return {"model_id": model_id, "target": target, "confidence": label, "beats_baselines": beats,
@@ -112,11 +140,16 @@ def run_market(market: str, asof, paths: Paths | None = None, ctx: Context | Non
             model_id = f"{market}.{hk}.climatology.v1"
         m = bt["metrics"]
         label, beats = stats.confidence(m, d.confidence, medium)
+        clim =_climatology(target, live, fam.climatology_window.get(hk, "training"), hs.months, d.climatology_taus)
         anchor = target.anchors([live]).iloc[0]
         dasof = dict(prov)
         if pd.notna(anchor):
             dasof[f"anchor:{tid}"] = anchor.date().isoformat()
         band = ReturnBand(p10=round(lv["q10"], 6), p50=round(lv["q50"], 6), p90=round(lv["q90"], 6))
+        src = "climatology" if model_id.endswith(".climatology.v1") else fam.published_band.get(hk, "model")
+        pub = _published_band(src, band, clim)
+        label = "Low" if src == "climatology" else label  # a climatology band is never presented as model skill
+        state, fails = stats.skill_state(label, m, d.skill_state)  # on the published label (B1)
         fh = _hash({"model": model_id, "features": fam.features, "x": np.round(lv["x"], 10).tolist(),
                     "l2": hs.l2, "n_train": lv["n_train"], "data_asof": dasof})
         run.records.append(ForecastRecord(
@@ -124,11 +157,12 @@ def run_market(market: str, asof, paths: Paths | None = None, ctx: Context | Non
             market=market, model_id=model_id, p_up=round(lv["p"], 6), quantiles=band, baseline_rw_p_up=0.5,
             baseline_clim_p_up=round(lv["p_clim"], 6), features_hash=fh, data_asof=dasof, created_at=created))
         run.horizons.append(HorizonForecast(
-            key=hk, window=hs.window, p_up=round(lv["p"], 4), return_band=band, confidence=label,
+            key=hk, window=hs.window, p_up=round(lv["p"], 4), return_band=pub, confidence=label,
             skill=BaselineSkill(vs_random_walk=_num(m.get("bss_rw")), vs_climatology=_num(m.get("bss_clim")),
                                 n_eff=int(m.get("n_eff", 0)), beats_baselines=beats),
             drivers=_drivers(fam.features, lv["contrib"], ctx.ccfg), narrative_vi=""))
-        run.reports[hk] = _report(bt, model_id, tid, label, beats)
+        run.reports[hk] = {**_report(bt, model_id, tid, label, beats), "skill_state": state, "skill_fail": fails,
+                           "band_source": src, "model_band": band.model_dump(), "climatology": clim}
     return run
 
 
@@ -161,7 +195,8 @@ def cmd_forecast(args) -> Result:
             b = hf.return_band
             lines.append(f"  {rec.model_id:<40} p_up {hf.p_up:.2f} band [{b.p10:+.3f} {b.p50:+.3f} {b.p90:+.3f}] "
                          f"bss rw {hf.skill.vs_random_walk:+.3f} clim {hf.skill.vs_climatology:+.3f} "
-                         f"n_eff {hf.skill.n_eff} {hf.confidence}{' short-sample' if rep['short_sample'] else ''}")
+                         f"n_eff {hf.skill.n_eff} {hf.confidence} {rep['skill_state']} band={rep['band_source']}"
+                         f"{' short-sample' if rep['short_sample'] else ''}")
         if not dry:
             write_json(dest / f"{r.market}.json", {
                 "market": r.market, "asof": r.asof, "records": [x.model_dump() for x in r.records],

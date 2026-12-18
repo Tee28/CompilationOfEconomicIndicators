@@ -79,7 +79,7 @@ export function Layout() {
       <footer>
         <p className="disclaimer">{vi.disclaimer}</p>
         <p>{vi.fredLine}</p>
-        <p>{vi.sources}: FRED, EIA, alternative.me, Coin Metrics.</p>
+        <p>{vi.sources}: {(ov.data?.attributions?.length ? ov.data.attributions : [vi.sourcesDefault]).join("; ")}</p>
       </footer>
     </CurrencyCtx.Provider>
   );

@@ -5,7 +5,7 @@ Find code here instead of Glob/Grep over the repo. Architecture and decisions: d
 ## src/econ
 
 - `src/econ/audit.py` Token-hygiene audit: size budgets of always-loaded files, agents, skills, rules, memories, handoff, KB cards. · frontmatter, run
-- `src/econ/backtest/stats.py` Forecast scores and tests: Brier / skill, pinball, DM-HLN (HAC), Clark-West, calibration, confidence label. · brier, skill, pinball, dm_hln, clark_west, calibration, coverage, confidence
+- `src/econ/backtest/stats.py` Forecast scores and tests: Brier / skill, pinball, DM-HLN (HAC), Clark-West, calibration, confidence label. · brier, skill, pinball, dm_hln, clark_west, calibration, coverage, skill_state …
 - `src/econ/backtest/walkforward.py` Expanding walk-forward with as-of labels, baselines, non-overlapping evaluation and the live forecast. · predict, evaluate, walk_forward
 - `src/econ/cli.py` `python econ.py <command>` - deterministic CLI shared by humans, agents, hooks and CI. · build_parser, main
 - `src/econ/codemap.py` `econ codemap`: regenerate docs/CODEMAP.md - one line per module (docstring summary) + its public functions. · render, run
@@ -25,10 +25,10 @@ Find code here instead of Glob/Grep over the repo. Architecture and decisions: d
 - `src/econ/ledger/book.py` Append-only forecast ledger: <ledger>/forecasts/<yyyy-mm>.jsonl (+ chain.json hash chain) and health.json. · read_all, append, score, verify, health, cmd_append, cmd_score, cmd_verify …
 - `src/econ/models/data.py` As-of datasets: composite features on the origin grid and vintage-aware target labels. · features, last_known, Target, target_for
 - `src/econ/models/fit.py` Pure numpy fits (deterministic, no randomness): L2 logistic (Newton) and ridge, intercept unpenalised. · logit_ridge, ridge, sigmoid
-- `src/econ/models/run.py` Forecast runner: features -> walk-forward per market x horizon -> ForecastRecord + HorizonForecast + report. · Context, MarketRun, context, run_market, forecast, forecast_all, out_dir, cmd_forecast
-- `src/econ/models/spec.py` config/models.yaml -> validated ModelsConfig (targets, horizons, pinned params, model families). · ConfidenceRule, Defaults, HorizonSpec, TargetSpec, ModelFamily, ModelsConfig, load
+- `src/econ/models/run.py` Forecast runner: features -> walk-forward per market x horizon -> ForecastRecord + HorizonForecast + report. · Context, MarketRun, context, climatology_labels, run_market, forecast, forecast_all, out_dir …
+- `src/econ/models/spec.py` config/models.yaml -> validated ModelsConfig (targets, horizons, pinned params, model families). · ConfidenceRule, SkillStateRule, Defaults, HorizonSpec, TargetSpec, ModelFamily, ModelsConfig, load
 - `src/econ/probe.py` P0 probe of Claude Code behaviour on this machine (hooks, agent_type, nested spawning, skills, tokens). · enable, disable, mark, transcript_tokens, transcript_replies, report
-- `src/econ/publish/narrative.py` Deterministic Vietnamese narrative: rulebook/phrases.vi.yaml templates + model numbers. No LLM, no randomness. · phrases, band, pct, ret, fill, horizon_text, page_text, market_label …
+- `src/econ/publish/narrative.py` Deterministic Vietnamese narrative: rulebook/phrases.vi.yaml templates + model numbers. No LLM, no randomness. · phrases, band, pct, simple_band, ret, fill, no_skill_label, horizon_text …
 - `src/econ/publish/update.py` `econ update`: fetch > compute > forecast > ledger append/score/health > publish, with step-level status. · run, cmd_update
 - `src/econ/registry.py` Indicator registry: load/validate config/indicators.yaml against config/sources.yaml; `ind list|get`. · IndicatorSpec, load, cmd_ind_list, cmd_ind_get
 - `src/econ/schemas.py` Data contracts (pydantic v2): pipeline internals + published site JSON + ledger lines. · IndicatorSeries, CompositeSeries, SiteSeries, FileEntry, Manifest, CompositeSummary, MarketSummary, Overview …
@@ -40,17 +40,17 @@ Find code here instead of Glob/Grep over the repo. Architecture and decisions: d
 ## tests
 
 - `tests/conftest.py` Test isolation: every test that needs a repo gets a temporary ECON_ROOT with a copy of config/. · root, run_hook, run_cli, synth_frame, synth_store
-- `tests/connectors/test_connectors.py` Offline connector tests: http.get is monkeypatched with fixtures; no network, no real keys. · 13 tests · Resp, make_xlsx, routes, paths, spec_of
+- `tests/connectors/test_connectors.py` Offline connector tests: http.get is monkeypatched with fixtures; no network, no real keys. · 14 tests · Resp, make_xlsx, routes, paths, spec_of
 - `tests/connectors/test_crypto.py` Offline tests for the no-key crypto connectors (fixtures only; http.get monkeypatched). · 7 tests · jf, Resp, spec
 - `tests/test_composites.py` Composites engine: as-of safety (truncation + vintage tests), renormalisation, labels, license rule, CLI. · 19 tests · specs, cfg, members, full
 - `tests/test_core.py`  · 8 tests
 - `tests/test_e2e_slice.py` Offline e2e of the live slice (synthetic store) + lint of the GitHub workflows. · 8 tests · econ, dry_run_out, load
 - `tests/test_hooks.py`  · 11 tests
 - `tests/test_ledger.py` Ledger: append idempotent, score appends outcome lines, verify catches any rewrite, health.json. · 6 tests
-- `tests/test_models.py` Models + backtest: no look-ahead (truncation, vintage labels, real-time consistency), skill/tests, contract. · 17 tests · ctx_origin
-- `tests/test_publish.py` Publish: golden narrative, license gate, schema validation of site JSON, offline e2e `update --dry-run`. · 23 tests · hf, built
+- `tests/test_models.py` Models + backtest: no look-ahead (truncation, vintage labels, real-time consistency), skill/tests, contract. · 22 tests · ctx_origin
+- `tests/test_publish.py` Publish: golden narrative, license gate, schema validation of site JSON, offline e2e `update --dry-run`. · 33 tests · hf, built, hns
 - `tests/test_registry_store.py` Registry, vintage store and transforms (offline, tmp_path). · 12 tests
-- `tests/test_schemas.py` Contract tests: fixtures validate, license gate holds, CLI stubs fail cleanly. · 10 tests · load
+- `tests/test_schemas.py` Contract tests: fixtures validate, license gate holds, CLI stubs fail cleanly. · 14 tests · load
 - `tests/test_work.py` Work ledger, gates, KB, context, audit and codemap - through the CLI like agents use them. · 11 tests
 
 ## web/src
@@ -69,7 +69,7 @@ Find code here instead of Glob/Grep over the repo. Architecture and decisions: d
 - `web/src/pages/MethodologyPage.tsx` 
 - `web/src/pages/OverviewPage.tsx` 
 - `web/src/test/pages.test.tsx` 
-- `web/src/test/setup.ts` 
+- `web/src/test/setup.ts` jsdom has no canvas: give ECharts/zrender a no-op 2D context so mount/unmount does not throw.
 
 ## config & CI
 

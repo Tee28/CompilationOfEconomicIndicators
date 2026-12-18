@@ -13,7 +13,7 @@ btc_hashrate:
   body: "Đo tổng sức mạnh tính toán của các máy đào bảo vệ mạng Bitcoin. Tốc độ băm tăng cho thấy thợ đào tin tưởng vào triển vọng dài hạn và mạng an toàn hơn. Chúng tôi dùng xu hướng thay đổi làm tín hiệu sức khỏe mạng lưới. Lưu ý: chuỗi phụ thuộc giá điện, thiết bị mới và các đợt halving, nên tín hiệu giá ngắn hạn yếu."
 btc_fng:
   title: "Chỉ số Sợ hãi & Tham lam (Fear & Greed)"
-  body: "Chỉ số 0-100 tổng hợp biến động, khối lượng, mạng xã hội và xu hướng tìm kiếm; thấp là sợ hãi, cao là tham lam. Tâm lý cực đoan đôi khi đi trước đảo chiều. Chúng tôi dùng như tín hiệu tâm lý ngược chiều ở vùng cực đoan. Lưu ý: phương pháp do alternative.me quy định và có thể thay đổi; chỉ số theo giá nên thường đi sau diễn biến."
+  body: "Chỉ số 0-100 tổng hợp biến động, khối lượng, mạng xã hội và xu hướng tìm kiếm; thấp là sợ hãi, cao là tham lam. Tâm lý cực đoan đôi khi đi trước đảo chiều. Chúng tôi đưa vào mô hình như một tín hiệu tâm lý; chiều tác động có thể khác nhau theo tầm thời gian và do dữ liệu quyết định. Lưu ý: phương pháp do alternative.me quy định và có thể thay đổi; chỉ số theo giá nên thường đi sau diễn biến."
 stable_supply:
   title: "Nguồn cung stablecoin"
   body: "Đo tổng lượng stablecoin (tiền mã hóa neo giá đô la) đang lưu hành. Nguồn cung tăng thường cho thấy vốn mới sẵn sàng vào thị trường, tức thanh khoản (liquidity) cải thiện. Chúng tôi dùng thay đổi nguồn cung làm tín hiệu thanh khoản và chỉ hiển thị trạng thái, không hiển thị mức. Lưu ý: lượng phát hành không đồng nghĩa với lực mua, và rủi ro đơn vị phát hành vẫn tồn tại."

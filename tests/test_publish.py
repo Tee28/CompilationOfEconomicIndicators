@@ -14,7 +14,7 @@ from econ import publish as publish_mod
 from econ import registry
 from econ.common import Paths
 from econ.publish import GateError, build, narrative, scan
-from econ.schemas import BaselineSkill, Driver, HorizonForecast, Manifest, MarketPage, Overview, ReturnBand
+from econ.schemas import BaselineSkill, BaseRate, Driver, HorizonForecast, Manifest, MarketPage, Overview, ReturnBand
 
 REPO = Path(__file__).resolve().parents[1]
 PH = narrative.phrases()
@@ -81,8 +81,8 @@ def test_golden_short_text():
 def test_medium_sign_consistency_and_no_point_p():
     pos = narrative.horizon_text("oil", hf("medium", 0.6, "Low", (-0.1, 0.03, 0.2)), "2026-11-24", PH)
     neg = narrative.horizon_text("oil", hf("medium", 0.4, "Low", (-0.2, -0.03, 0.1)), "2026-11-24", PH)
-    assert "+3.0%" in pos and "lệch về phía tăng" in pos and "lệch về phía giảm" not in pos
-    assert "-3.0%" in neg and "lệch về phía giảm" in neg and "lệch về phía tăng" not in neg
+    assert "+3.0%" in pos and "kết quả thấp hơn dải" in pos and "kết quả cao hơn dải" not in pos  # T022 skew copy
+    assert "-3.0%" in neg and "kết quả cao hơn dải" in neg and "kết quả thấp hơn dải" not in neg
     assert "-10.0%" in pos and "+20.0%" in pos
     assert "%)" not in pos.split("lợi suất kỳ vọng")[0]  # no P(up) in the medium headline
 
@@ -240,22 +240,22 @@ BTC_DRV = [Driver(indicator="btc_onchain_valuation", label_vi="x", contribution=
 def test_btc_medium_is_band_with_secondary_p_up_and_low_note():
     t = narrative.horizon_text("btc", hf("medium", 0.62, "Low", (-0.3, 0.1, 0.6), BTC_DRV), "2026-11-24", PH)
     assert "-30.0% (p10) đến +60.0% (p90), trung vị +10.0%" in t
-    assert "lệch về phía tăng" in t and "lệch về phía giảm" not in t
+    assert "Trung vị của dải là +10.0%" in t
     assert "xác suất giá tăng trong 6-12 tháng tới là 62%, không phải kết luận chính" in t
     assert PH["btc"]["low_confidence"] in t and t.index("(p10)") < t.index("62%")
-    assert PH["btc_drivers"]["btc_onchain_valuation"] in t and "{" not in t and not narrative.banned(t, PH)
+    assert narrative._cap(PH["btc_drivers"]["btc_onchain_valuation"]) in t and "{" not in t and not narrative.banned(t, PH)
 
 
 def test_btc_medium_negative_sign_consistency():
     t = narrative.horizon_text("btc", hf("medium", 0.4, "Low", (-0.6, -0.1, 0.3), BTC_DRV), "2026-11-24", PH)
-    assert "trung vị -10.0%" in t and "lệch về phía giảm" in t and "lệch về phía tăng" not in t
+    assert "trung vị -10.0%" in t and "Trung vị của dải là -10.0%" in t
 
 
 def test_btc_short_has_p_up_and_driver_direction_from_sign():
     down = [Driver(indicator="btc_sentiment", label_vi="y", contribution=-0.4, direction="down")]
     t = narrative.horizon_text("btc", hf("short", 0.3, "Low", drivers=down), "2026-11-24", PH)
     assert "30%" in t and PH["prob_phrase"]["b30_45"] in t and PH["btc"]["low_confidence"] in t
-    assert PH["btc_drivers"]["btc_sentiment"] + " đang gây áp lực giảm." in t
+    assert narrative._cap(PH["btc_drivers"]["btc_sentiment"]) + " đang gây áp lực giảm." in t
     med = narrative.horizon_text("btc", hf("short", 0.7, "Med", drivers=BTC_DRV), "2026-11-24", PH)
     assert PH["btc"]["low_confidence"] not in med
 
@@ -278,9 +278,12 @@ def test_btc_published_page_contract_and_license(built):
     raw = next(paths.site.glob("btc.*.json")).read_text(encoding="utf-8")
     page = MarketPage.model_validate_json(raw)
     assert page.market == "btc" and {h.key for h in page.horizons} == {"short", "medium"}
-    assert page.schema_version == "1.1.0"
+    assert page.schema_version == "1.2.0"
     med = next(h for h in page.horizons if h.key == "medium")
-    assert "(p10)" in med.narrative_vi and PH["btc"]["long_secondary"].split("{")[0] in med.narrative_vi
+    if med.skill_state == "ok":
+        assert "(p10)" in med.narrative_vi and PH["btc"]["long_secondary"].split("{")[0] in med.narrative_vi
+    else:  # B1: model P(up) withheld, no secondary
+        assert med.p_up is None and PH["btc"]["long_secondary"].split("{")[0] not in med.narrative_vi
     for k in ("alternative_me", "coinmetrics"):
         assert PH["footer"][k] in page.narrative_vi
     assert PH["risk"]["crypto"] in page.narrative_vi
@@ -293,7 +296,9 @@ def test_btc_published_page_contract_and_license(built):
     assert by["btc_liquidity"].values == []  # composite fed by stable_supply stays level-free
     # sign consistency: text vs published numbers
     for h in page.horizons:
-        if h.key == "medium":
+        if h.skill_state == "no_skill":
+            assert h.p_up is None and narrative.pct(h.base_rate.p_up) in h.narrative_vi
+        elif h.key == "medium":
             assert (f"{h.return_band.p50 * 100:+.1f}%" in h.narrative_vi)
         else:
             assert narrative.pct(h.p_up) in h.narrative_vi
@@ -319,3 +324,150 @@ def test_btc_overview_summary(built):
     assert m.page == "/btc" and m.confidence_medium == "Low"
     assert all(c.level is None for c in ov.composites if c.license == "internal")
 
+
+
+def test_return_band_log_to_simple_expm1():
+    """B2: model quantiles are log returns; published band + narrative must carry simple returns."""
+    import math
+    b = narrative.simple_band(ReturnBand(p10=math.log(0.545), p50=math.log(2.25), p90=math.log(9.66)))
+    assert (narrative.ret(b.p10), narrative.ret(b.p50), narrative.ret(b.p90)) == ("-45.5%", "+125.0%", "+866.0%")
+    ph = PH
+    h = hf("medium", 0.6, band=(math.log(0.545), math.log(2.25), math.log(9.66)))
+    txt = narrative.horizon_text("btc", h.model_copy(update={"return_band": b}), "2026-11-24", ph)
+    for s in ("-45.5%", "+125.0%", "+866.0%"):
+        assert s in txt
+    assert "+225" not in txt and "+227" not in txt
+
+
+def test_published_json_band_matches_narrative_simple(built):
+    paths, _ = built
+    for f in paths.site.glob("btc.*.json"):
+        page = MarketPage.model_validate_json(f.read_text(encoding="utf-8"))
+        for h in page.horizons:
+            if h.key == "medium":
+                b = h.return_band
+                assert b.p10 > -1  # simple return can never be <= -100%
+                for v in (b.p10, b.p50, b.p90) if h.skill_state == "ok" else (b.p10, b.p90):
+                    assert narrative.ret(v) in h.narrative_vi
+
+
+# ------------------------------------------------------------------ no_skill + attribution (T021, B1/B5)
+BASE = BaseRate(window="full_history", start="2011-01-31", end="2026-05-31", n=190, n_indep=63, p_up=0.62)
+
+
+def hns(key="short", band=(-0.2, 0.05, 0.4), drivers=None) -> HorizonForecast:
+    h = hf(key, 0.7, "Low", band, drivers)
+    return h.model_copy(update={"skill_state": "no_skill", "p_up": None, "base_rate": BASE,
+                                "band_source": "climatology", "skill_fail": ["pinball_skill_clim<=0"]})
+
+
+def test_no_skill_schema_rules():
+    HorizonForecast.model_validate({**hns().model_dump(), "narrative_vi": ""})
+    for bad in ({"p_up": 0.7}, {"base_rate": None}, {"confidence": "Med"}):
+        with pytest.raises(ValueError):
+            HorizonForecast.model_validate({**hns().model_dump(), "narrative_vi": "", **bad})
+    with pytest.raises(ValueError):
+        HorizonForecast.model_validate({**hf().model_dump(), "p_up": None})
+
+
+@pytest.mark.parametrize("market", ["btc", "gold"])
+@pytest.mark.parametrize("key", ["short", "medium"])
+def test_no_skill_text_hides_model_p_up(market, key):
+    d = [Driver(indicator="btc_sentiment", label_vi="y", contribution=-0.4, direction="down")]
+    t = narrative.horizon_text(market, hns(key, drivers=d), "2026-11-24", PH)
+    assert "62%" in t and "-20.0%" in t and "+40.0%" in t  # climatology base rate + band
+    assert "70%" not in t and "xác suất giá tăng trong" not in t and "{" not in t
+    assert not any(v in t for v in PH["prob_phrase"].values())
+    assert "Tín hiệu hiện tại" in t and not narrative.banned(t, PH)
+    assert narrative.market_label(hns(key), PH) == narrative.no_skill_label(PH)
+
+
+def test_btc_medium_no_skill_is_band_only_with_caveat():
+    d = [Driver(indicator="btc_sentiment", label_vi="y", contribution=-0.4, direction="down")]
+    h = hns("medium", band=(-0.49, 0.83, 7.69), drivers=d)
+    t = narrative.horizon_text("btc", h, "2026-11-24", PH)
+    assert h.p_up is None and h.band_source == "climatology" and h.skill_state == "no_skill"
+    assert PH["btc"]["climatology_caveat"] in t and t.count(PH["btc"]["climatology_caveat"]) == 1
+    assert "62%" in t and "-49.0%" in t and "+769.0%" in t
+    assert "xác suất giá tăng trong" not in t and "70%" not in t and not narrative.banned(t, PH)
+    assert not any(v in t for v in PH["prob_phrase"].values())
+    # the caveat is BTC-medium only: neither the short horizon nor other markets carry it
+    assert PH["btc"]["climatology_caveat"] not in narrative.horizon_text("btc", hns("short"), "2026-11-24", PH)
+    assert PH["btc"]["climatology_caveat"] not in narrative.horizon_text("gold", h, "2026-11-24", PH)
+
+
+def test_ok_low_keeps_p_up_visible_and_btc_caveat_after_climatology_band():
+    h = hf("medium", 0.62, "Low", (-0.49, 0.83, 7.69)).model_copy(update={"band_source": "climatology"})
+    t = narrative.horizon_text("btc", h, "2026-11-24", PH)
+    assert "62%" in t and PH["btc"]["long_secondary"].split("{")[0] in t
+    assert t.index(PH["medium"]["climatology_band"]) < t.index(PH["btc"]["climatology_caveat"])
+    assert narrative.market_label(h, PH) == PH["prob_phrase"][narrative.band(0.62)]
+
+
+def test_no_skill_published_page_and_climatology_band(synth_store, tmp_path):
+    from econ.models.run import MarketRun
+    from econ.publish import build_files
+
+    paths = Paths(data=synth_store.data, ledger=tmp_path / "ledger", site=tmp_path / "data")
+    import math
+
+    from econ import models
+
+    runs = models.forecast_all("2026-11-20", paths)
+    r = next(x for x in runs if x.market == "btc")
+    assert isinstance(r, MarketRun)
+    log = {"p05": -1.0, "p10": math.log(0.8), "p50": math.log(1.05), "p90": math.log(1.4), "p95": 0.5}
+    for hk in ("short", "medium"):
+        r.reports[hk] = {**r.reports.get(hk, {}), "skill_state": "no_skill", "skill_fail": ["calib_slope<=0"],
+                         "band_source": "climatology",
+                         "climatology": {"window": "full_history", "start": "2011-01-31", "end": "2026-05-31", "n": 190,
+                                         "n_indep": 63, "p_up": 0.62, "log_quantiles": log}}
+    for h in r.horizons:
+        h.return_band = ReturnBand(p10=log["p10"], p50=log["p50"], p90=log["p90"])
+        h.confidence = "Low"
+    files = build_files("2026-11-20", paths, runs=runs)
+    page = MarketPage.model_validate_json(files["btc"])
+    for h in page.horizons:
+        assert h.skill_state == "no_skill" and h.p_up is None and h.band_source == "climatology"
+        assert h.base_rate.p_up == 0.62 and h.base_rate.n_indep == 63
+        assert (h.return_band.p10, h.return_band.p50, h.return_band.p90) == (-0.2, 0.05, 0.4)  # expm1 of log
+        assert "62%" in h.narrative_vi and "70%" not in h.narrative_vi
+        assert PH["btc"]["long_secondary"].split("{")[0] not in h.narrative_vi
+    ov = Overview.model_validate_json(files["overview"])
+    m = next(x for x in ov.markets if x.id == "btc")
+    assert m.p_up_short is None and m.p_up_medium is None and m.label == narrative.no_skill_label(PH)
+    assert m.skill_state_short == "no_skill"
+    assert b'"p_up":null' in files["btc"]
+    for o in ov.markets:
+        assert (o.p_up_short is None) == (o.skill_state_short == "no_skill")
+
+
+def test_scan_flags_no_skill_with_p_up(built, tmp_path):
+    paths, _ = built
+    site = tmp_path / "s"
+    shutil.copytree(paths.site, site)
+    f = next(site.glob("btc.*.json"))
+    js = json.loads(f.read_text(encoding="utf-8"))
+    js["horizons"][0].update(skill_state="no_skill", p_up=0.7)
+    f.write_text(json.dumps(js), encoding="utf-8")
+    assert any("no_skill" in p for p in scan(site))
+
+
+def test_every_series_has_attribution_and_overview_credits(built):
+    paths, _ = built
+    for f in paths.site.glob("*.json"):
+        if f.name == "manifest.json":
+            continue
+        js = json.loads(f.read_text(encoding="utf-8"))
+        for s in js.get("series", []):
+            assert s["attribution"].strip(), f"{f.name}:{s['id']}"
+    btc = MarketPage.model_validate_json(next(paths.site.glob("btc.*.json")).read_text(encoding="utf-8"))
+    blob = " ".join(btc.attributions)
+    assert "Coin Metrics" in blob and "alternative.me" in blob
+    ov = Overview.model_validate_json(next(paths.site.glob("overview.*.json")).read_text(encoding="utf-8"))
+    assert set(btc.attributions) <= set(ov.attributions) and ov.attributions
+
+
+def test_medium_flat_skew_below_one_point():
+    t = narrative.horizon_text("oil", hf("medium", 0.5, "Low", (-0.1, 0.004, 0.1)), "2026-11-24", PH)
+    assert "gần mức không" in t and "kết quả thấp hơn dải" not in t and "kết quả cao hơn dải" not in t

@@ -206,3 +206,21 @@ def test_cmd_fetch_dry_run_no_network(routes, paths):
     assert res.code == 0 and "dry-run" in res.text and len(res.text.splitlines()) <= 40
     assert routes[1] == []
     assert not (paths.data / "raw").exists()
+
+
+def test_cmd_fetch_loads_env_file(routes, paths, tmp_path, monkeypatch):
+    """N007: cmd_fetch must read ROOT/.env so FRED_API_KEY is visible locally (fake key, no network)."""
+    from econ import common
+
+    (tmp_path / ".env").write_text("FRED_API_KEY=REDACTED_TEST_KEY\n", encoding="utf-8")
+    monkeypatch.setattr(common, "ROOT", tmp_path)
+    monkeypatch.delenv("FRED_API_KEY", raising=False)
+    connectors.cmd_fetch(SimpleNamespace(id=None, dry_run=True, asof="2026-11-24", data_dir=str(paths.data),
+                                         ledger_dir=None, out_dir=None, site_dir=None))
+    import os
+
+    try:
+        assert os.environ.get("FRED_API_KEY") == "REDACTED_TEST_KEY"
+    finally:
+        os.environ.pop("FRED_API_KEY", None)
+    assert routes[1] == []

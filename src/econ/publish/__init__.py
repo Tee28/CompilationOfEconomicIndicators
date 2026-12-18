@@ -14,8 +14,8 @@ from pathlib import Path
 
 from .. import composites as comp_mod
 from .. import models, registry, store
-from ..common import EconError, Paths, Result, cfg, today, utcnow
-from ..schemas import FileEntry, HorizonForecast, Manifest, MarketPage, MarketSummary, Overview, SiteSeries
+from ..common import CONFIG, EconError, Paths, Result, cfg, load_yaml, today, utcnow
+from ..schemas import BaseRate, FileEntry, HorizonForecast, Manifest, MarketPage, MarketSummary, Overview, SiteSeries
 from . import narrative
 
 HASHED = re.compile(r"^[a-z_]+\.[0-9a-f]{8}\.json$")
@@ -31,9 +31,15 @@ def _dump(model) -> bytes:
             + "\n").encode("utf-8")
 
 
-def _site_indicator(spec, asof, paths) -> SiteSeries:
+def _source_credit(spec, srcs: dict) -> str:
+    """Credit text of an indicator's source (B5): sources.yaml attribution, else 'Source: <name>' - never empty."""
+    s = srcs.get(spec.source) or {}
+    return spec.attribution or s.get("attribution") or f"Source: {s.get('name') or spec.source}"
+
+
+def _site_indicator(spec, asof, paths, srcs=None) -> SiteSeries:
     base = dict(id=spec.id, name_vi=spec.name, unit=spec.unit, license=spec.license_class,
-                attribution=spec.attribution)
+                attribution=_source_credit(spec, srcs or {}))
     if spec.license_class == "internal":
         return SiteSeries(**base)  # models only: no values, no dates
     s = store.read(spec.id, asof, paths, spec)
@@ -41,30 +47,56 @@ def _site_indicator(spec, asof, paths) -> SiteSeries:
     return SiteSeries(stale=s.stale, dates=s.dates[-n:], values=[round(v, 4) for v in s.values[-n:]], **base)
 
 
-def _site_composite(cs, comp, n=MAX_POINTS["M"]) -> SiteSeries:
-    base = dict(id=cs.id, name_vi=comp.name_vi, license=cs.license)
+def _site_composite(cs, comp, specs, srcs, n=MAX_POINTS["M"]) -> SiteSeries:
+    credits = list(dict.fromkeys(_source_credit(specs[m], srcs) for m in comp.members if m in specs))
+    base = dict(id=cs.id, name_vi=comp.name_vi, license=cs.license, attribution=" ".join(credits))
     if cs.license == "internal":
         return SiteSeries(**base)
     pts = [(d, v) for d, v in zip(cs.dates, cs.levels, strict=True) if v is not None][-n:]
     return SiteSeries(dates=[d for d, _ in pts], values=[v for _, v in pts], **base)
 
 
-def _market_page(run, asof, specs, ccfg, mcfg, comps, paths, ph) -> MarketPage:
+def _horizon_state(h, rep: dict) -> dict:
+    """Publish-side fields from the quant report: skill state, band source, climatology base rate (B1)."""
+    clim = rep.get("climatology") or {}
+    state = rep.get("skill_state", "ok")
+    base = None
+    if clim.get("p_up") is not None:
+        base = BaseRate(window=clim.get("window", ""), start=clim.get("start"), end=clim.get("end"),
+                        n=clim.get("n", 0), n_indep=clim.get("n_indep", 0), p_up=clim["p_up"])
+    if state == "no_skill" and base is None:
+        raise GateError(f"{h.key}: no_skill but no climatology base rate in the report")
+    return {"skill_state": state, "skill_fail": list(rep.get("skill_fail") or []),
+            "band_source": rep.get("band_source", "model"), "base_rate": base,
+            "p_up": None if state == "no_skill" else h.p_up}
+
+
+def _market_page(run, asof, specs, ccfg, mcfg, comps, paths, ph, srcs=None) -> MarketPage:
+    srcs = srcs or {}
     # re-validate after the narrative is filled (model_copy skips validators)
-    hs = [HorizonForecast.model_validate(
-        {**h.model_dump(), "narrative_vi": narrative.horizon_text(run.market, h, asof, ph)}) for h in run.horizons]
+    # the model's return_band is LOG returns: convert once here so JSON and narrative both carry simple returns
+    hs = []
+    for h in run.horizons:
+        upd = {"return_band": narrative.simple_band(h.return_band), **_horizon_state(h, run.reports.get(h.key, {}))}
+        hsimple = h.model_copy(update=upd)
+        hs.append(HorizonForecast.model_validate(
+            {**hsimple.model_dump(), "narrative_vi": narrative.horizon_text(run.market, hsimple, asof, ph)}))
     tid = mcfg.targets[run.market].indicator
-    series = [_site_indicator(specs[tid], asof, paths)]
+    series = [_site_indicator(specs[tid], asof, paths, srcs)]
     for c in mcfg.models[mcfg.family_for(run.market)].features:
         if c in comps:
-            series.append(_site_composite(comps[c], ccfg.composites[c]))
-    used = {specs[m].source for c in mcfg.models[mcfg.family_for(run.market)].features if c in ccfg.composites
-            for m in ccfg.composites[c].members}
+            series.append(_site_composite(comps[c], ccfg.composites[c], specs, srcs))
+    members = {m for c in mcfg.models[mcfg.family_for(run.market)].features if c in ccfg.composites
+               for m in ccfg.composites[c].members}
+    used = {specs[m].source for m in members}
+    credits = sorted({_source_credit(specs[m], srcs) for m in members | {tid} if specs[m].license_class != "internal"})
     return MarketPage(market=run.market, title_vi=ph["markets"][run.market]["name"], asof=asof, horizons=hs,
-                      series=series, narrative_vi=narrative.page_text(run.market, hs, asof, ph, used))
+                      series=series, attributions=credits,
+                      narrative_vi=narrative.page_text(run.market, hs, asof, ph, used))
 
 
 def _overview(runs, pages, comps, ccfg, asof, ph) -> Overview:
+    credits = sorted({a for p in pages.values() for a in p.attributions})
     summ = [s for c in comps.values() if (s := comp_mod.summary(c, ccfg.composites[c.id], ccfg))]
     mk = []
     for r in runs:
@@ -72,10 +104,11 @@ def _overview(runs, pages, comps, ccfg, asof, ph) -> Overview:
         if {"short", "medium"} <= set(by):
             mk.append(MarketSummary(
                 id=r.market, name_vi=ph["markets"][r.market]["name"], p_up_short=by["short"].p_up,
-                p_up_medium=by["medium"].p_up, confidence_short=by["short"].confidence,
+                p_up_medium=by["medium"].p_up, skill_state_short=by["short"].skill_state,
+                skill_state_medium=by["medium"].skill_state, confidence_short=by["short"].confidence,
                 confidence_medium=by["medium"].confidence, label=narrative.market_label(by["short"], ph),
                 page=f"/{r.market}"))
-    return Overview(asof=asof, composites=summ, markets=mk)
+    return Overview(asof=asof, composites=summ, markets=mk, attributions=credits)
 
 
 def build_files(asof, paths: Paths | None = None, runs=None, comps=None, config_dir=None) -> dict[str, bytes]:
@@ -94,7 +127,8 @@ def build_files(asof, paths: Paths | None = None, runs=None, comps=None, config_
         raise EconError("nothing to publish: no market produced a forecast (store empty?)")
     mcfg = mspec.load(config_dir, specs, set(ccfg.composites))
     ph = narrative.phrases()
-    pages = {r.market: _market_page(r, asof, specs, ccfg, mcfg, comps, paths, ph) for r in runs}
+    srcs = load_yaml((config_dir or CONFIG) / "sources.yaml").get("sources") or {}
+    pages = {r.market: _market_page(r, asof, specs, ccfg, mcfg, comps, paths, ph, srcs) for r in runs}
     # Composites that only feed held markets stay off the overview too (they would leak the held market's names).
     fams = list(mcfg.models.values())
     open_feats = {f for m in fams if not set(m.markets) <= hold for f in m.features}
@@ -173,6 +207,9 @@ def scan(site: Path, config_dir=None) -> list[str]:
                 out.append(f"{p.name}: internal series {s['id']} carries values")
             elif s.get("license") != real:
                 out.append(f"{p.name}: series {s['id']} license {s.get('license')} != registry {real}")
+        for h in js.get("horizons", []):
+            if h.get("skill_state") == "no_skill" and h.get("p_up") is not None:
+                out.append(f"{p.name}: no_skill horizon {h.get('key')} publishes a model p_up")
         for c in js.get("composites", []):
             if lic.get(c["id"]) == "internal" and c.get("level") is not None:
                 out.append(f"{p.name}: internal composite {c['id']} publishes a level")

@@ -69,6 +69,23 @@ weights when members are added, until 36 OOS points each).
 - **High**: n_eff >= 30, DM-HLN vs RW and Clark-West vs climatology both p < 0.05, reliability slope in [0.8, 1.2].
 - **Med**: otherwise.
 
+## Skill state and climatology (published; T020, Owner 2026-12-18, all markets)
+- **Harm-only rule (v2, Owner/CIO 2026-12-18, ADR 0003):** `skill_state = no_skill` iff the published label is
+  Low AND (reliability slope <= 0 OR pinball skill vs climatology <= 0); a missing/NaN value of either = no
+  evidence = no_skill. BSS vs climatology is **not** a trigger (it stays published in the report `oos` metrics as
+  information). Thresholds: `config/models.yaml` `defaults.skill_state`, a priori round 0.
+  In no_skill the site shows the climatology, not the model P(up); the ledger keeps the model P(up).
+- Rationale: decided after seeing 9/10 horizons flagged under the first version (which included bss_clim <= 0);
+  justified by the charter - a model that does not beat its baseline ships with label Low and its P(up)/band stays
+  visible with uncertainty; no_skill is reserved for anti-calibrated or worse-than-climatology output. Thresholds
+  remain a-priori round numbers (0), not tuned to an outcome.
+- Every horizon report carries `climatology` (training-window base rate + unconditional LOG-return quantiles
+  p05..p95). Dry run as-of 2026-12-18 (local store), harm-only rule: **still no_skill for 9 of 10**
+  market-horizons, every one failing BOTH harm triggers (slope -0.50..-9.3, pinball skill clim -0.008..-0.196);
+  dropping bss_clim changed no state. Only us_equities short is ok (label Med, BSS clim +0.005, slope +0.15,
+  pinball skill clim -0.017 - not a trigger because the label is not Low). Caveat: slope point estimates on
+  n_eff 5-27 have wide sampling error; the rule uses the point estimate, no CI.
+
 ## OOS results
 Pending the first CI run on the `econ-data` store (`econ forecast` writes the per-market report with n_eff,
 BSS, pinball skill, p-values, holdout slice). Expectation at v1: n_eff for 12m is small (one origin per year),
@@ -85,3 +102,4 @@ so medium labels will be Low for most markets.
 
 ## Changes log
 - v1 (2026-11-24): initial live slice (T005).
+- 2026-12-18 (T020): generic skill_state + per-horizon climatology in the report; model unchanged.

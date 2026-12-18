@@ -1,0 +1,106 @@
+{
+ "schema_version": "1.1.0",
+ "asof": "2026-11-21",
+ "composites": [
+  {
+   "id": "financial_conditions",
+   "name_vi": "Điều kiện tài chính",
+   "license": "open",
+   "level": -0.3,
+   "percentile": 38.0,
+   "label": "Trung tính",
+   "asof": "2026-11-21"
+  },
+  {
+   "id": "credit_stress",
+   "name_vi": "Căng thẳng tín dụng",
+   "license": "internal",
+   "level": null,
+   "percentile": 62.0,
+   "label": "Thận trọng",
+   "asof": "2026-11-21"
+  },
+  {
+   "id": "btc_sentiment",
+   "name_vi": "Tâm lý thị trường tiền mã hóa",
+   "license": "attributed",
+   "level": 0.4,
+   "percentile": 70.0,
+   "label": "Tham lam",
+   "asof": "2026-11-21"
+  },
+  {
+   "id": "btc_liquidity",
+   "name_vi": "Thanh khoản tiền mã hóa và khẩu vị rủi ro",
+   "license": "internal",
+   "level": null,
+   "percentile": 55.0,
+   "label": "Trung tính",
+   "asof": "2026-11-21"
+  }
+ ],
+ "markets": [
+  {
+   "id": "global_macro",
+   "name_vi": "Kinh tế toàn cầu",
+   "p_up_short": null,
+   "p_up_medium": 0.6,
+   "confidence_short": "Low",
+   "confidence_medium": "Med",
+   "label": "Trung tính",
+   "page": "/global_macro",
+   "skill_state_short": "no_skill",
+   "skill_state_medium": "ok"
+  },
+  {
+   "id": "us_equities",
+   "name_vi": "Chứng khoán Mỹ",
+   "p_up_short": 0.55,
+   "p_up_medium": 0.6,
+   "confidence_short": "Low",
+   "confidence_medium": "Med",
+   "label": "Trung tính",
+   "page": "/us_equities",
+   "skill_state_short": "ok",
+   "skill_state_medium": "ok"
+  },
+  {
+   "id": "gold",
+   "name_vi": "Vàng",
+   "p_up_short": 0.55,
+   "p_up_medium": 0.6,
+   "confidence_short": "Low",
+   "confidence_medium": "Med",
+   "label": "Trung tính",
+   "page": "/gold"
+  },
+  {
+   "id": "oil",
+   "name_vi": "Dầu thô",
+   "p_up_short": 0.55,
+   "p_up_medium": 0.6,
+   "confidence_short": "Low",
+   "confidence_medium": "Med",
+   "label": "Trung tính",
+   "page": "/oil"
+  },
+  {
+   "id": "btc",
+   "name_vi": "Bitcoin",
+   "p_up_short": null,
+   "p_up_medium": null,
+   "confidence_short": "Low",
+   "confidence_medium": "Low",
+   "label": "Trung tính",
+   "page": "/btc",
+   "skill_state_short": "no_skill",
+   "skill_state_medium": "no_skill"
+  }
+ ],
+ "disclaimer_vi": "Không phải lời khuyên đầu tư",
+ "attributions": [
+  "FRED",
+  "EIA",
+  "Coin Metrics"
+ ]
+}

@@ -98,3 +98,52 @@ def test_paths_out_dir(tmp_path):
 
     p = Paths(out_dir=tmp_path)
     assert p.ledger == tmp_path / "ledger" and p.site == tmp_path / "web" / "public" / "data"
+
+
+def test_fixture_btc_short_and_medium_no_skill_climatology_band():
+    btc = S.MarketPage.model_validate(load("btc"))
+    short, med = btc.horizons
+    assert short.skill_state == "no_skill" and short.p_up is None and short.skill_fail and short.base_rate
+    assert "prob_phrase" not in short.narrative_vi and "nghiêng về" not in short.narrative_vi and "58%" in short.narrative_vi
+    assert med.skill_state == "no_skill" and med.p_up is None and med.band_source == "climatology"
+    assert med.base_rate and med.base_rate.p_up == 0.62 and med.confidence == "Low"
+    assert med.skill_fail == ["calib_slope<=0", "pinball_skill_clim<=0"] and med.skill.vs_climatology < 0
+    assert (round(med.return_band.p10, 2), round(med.return_band.p50, 2), round(med.return_band.p90, 2)) == (-0.49, 0.83, 7.69)
+    assert "62%" in med.narrative_vi and "xác suất giá tăng trong" not in med.narrative_vi
+    assert "Lưu ý: dải này" in med.narrative_vi and "Lưu ý: dải này" not in short.narrative_vi
+    ov = S.Overview.model_validate(load("overview"))
+    b = next(m for m in ov.markets if m.id == "btc")
+    assert b.p_up_short is None and b.p_up_medium is None
+    assert b.skill_state_short == "no_skill" and b.skill_state_medium == "no_skill"
+
+
+def test_fixture_has_ok_low_example_with_visible_p_up():
+    us = S.MarketPage.model_validate(load("us_equities"))
+    short = us.horizons[0]
+    assert short.skill_state == "ok" and short.confidence == "Low" and short.p_up == 0.55
+    ov = S.Overview.model_validate(load("overview"))
+    m = next(x for x in ov.markets if x.id == "us_equities")
+    assert m.skill_state_short == "ok" and m.confidence_short == "Low" and m.p_up_short == 0.55
+
+
+def test_fixture_attributions_everywhere_and_bands_are_simple_returns():
+    ov = S.Overview.model_validate(load("overview"))
+    assert ov.attributions and all(a.strip() for a in ov.attributions)
+    for m in MARKETS:
+        page = S.MarketPage.model_validate(load(m))
+        assert page.schema_version == S.SCHEMA_VERSION
+        assert page.attributions and set(page.attributions) <= set(ov.attributions)
+        assert all(s.attribution.strip() for s in page.series)
+        assert all(h.return_band.p10 > -1 for h in page.horizons)
+    blob = " ".join(S.MarketPage.model_validate(load("btc")).attributions)
+    assert "Coin Metrics" in blob and "alternative.me" in blob and "FRED" in blob
+
+
+def test_fixtures_have_no_internal_values_or_keys():
+    for m in MARKETS:
+        for s in S.MarketPage.model_validate(load(m)).series:
+            if s.license == "internal":
+                assert s.values == [] and s.dates == []
+    for m in [*MARKETS, "overview"]:
+        txt = (FIX / f"{m}.json").read_text(encoding="utf-8")
+        assert "api_key" not in txt and "\r" not in txt

@@ -2,25 +2,47 @@ import { Link, useParams } from "react-router-dom";
 import { vi } from "../i18n/vi";
 import { useCurrency, useFile } from "../lib/hooks";
 import { convert, fmtNum, fmtPct, fmtSigned } from "../lib/format";
-import { BandChart, ConfidenceBadge, Disclaimer, Loading, ProbBar, SeriesChart, StaleBadge } from "../components/Ui";
+import { BandChart, ConfidenceBadge, Disclaimer, Loading, NoSkillBadge, ProbBar, SeriesChart, StaleBadge } from "../components/Ui";
 import type { HorizonForecast, MarketPage as MP, SiteSeries } from "../types/market";
 
 function Horizon({ h, bandFirst = false }: { h: HorizonForecast; bandFirst?: boolean }) {
   const title = h.key === "short" ? vi.short : vi.medium;
   const s = h.skill;
+  const noSkill = h.skill_state === "no_skill" || h.p_up == null;
+  const br = h.base_rate;
+  const clim = h.band_source === "climatology";
   return (
     <section className="card" aria-label={title}>
       <h3>
         {title} <span className="muted num">({h.window})</span>
       </h3>
-      {!bandFirst && <ProbBar p={h.p_up} label={vi.pUp} />}
+      {noSkill ? (
+        <div data-testid="no-skill">
+          <NoSkillBadge />
+          {br && (
+            <p className="num" data-testid="base-rate">
+              {vi.baseRateDetail(fmtPct(br.p_up), br.n, br.n_indep, br.start, br.end)}
+            </p>
+          )}
+          {(h.skill_fail ?? []).length > 0 && (
+            <p className="muted">
+              {vi.skillFail}: {(h.skill_fail ?? []).join(", ")}
+            </p>
+          )}
+        </div>
+      ) : (
+        !bandFirst && h.p_up != null && <ProbBar p={h.p_up} label={vi.pUp} />
+      )}
       <ConfidenceBadge level={h.confidence} />
       <h4>{vi.returnBand}</h4>
+      <p className="muted" data-testid="band-source">
+        {clim ? vi.climBand : vi.modelBand}
+      </p>
       <p className={bandFirst ? "num big" : "num"}>
         p10 {fmtPct(h.return_band.p10, true)} · p50 {fmtPct(h.return_band.p50, true)} · p90 {fmtPct(h.return_band.p90, true)}
       </p>
       <BandChart band={h.return_band} label={`${vi.returnBand}: ${title}`} />
-      {bandFirst && (
+      {bandFirst && !noSkill && h.p_up != null && (
         <p className="num muted" data-testid="p-up-secondary">
           {vi.pUpSecondary}: {fmtPct(h.p_up)}
         </p>
@@ -52,7 +74,7 @@ function Horizon({ h, bandFirst = false }: { h: HorizonForecast; bandFirst?: boo
   );
 }
 
-function SeriesPanel({ s }: { s: SiteSeries }) {
+function SeriesPanel({ s, fallback }: { s: SiteSeries; fallback: string }) {
   const { cur } = useCurrency();
   if (s.license === "internal")
     return (
@@ -73,7 +95,7 @@ function SeriesPanel({ s }: { s: SiteSeries }) {
       </p>
       <SeriesChart dates={s.dates ?? []} values={c.values} unit={c.unit} label={`${vi.history}: ${s.name_vi}`} />
       <p className="muted">
-        {vi.sources}: {s.attribution || "-"}
+        {vi.sources}: {s.attribution || fallback}
         {c.unit !== s.unit ? ` · ${vi.currencyNote}` : ""}
       </p>
     </section>
@@ -101,7 +123,7 @@ export function MarketPage() {
       <h2>{vi.history}</h2>
       <div className="grid">
         {(data.series ?? []).map((x) => (
-          <SeriesPanel key={x.id} s={x} />
+          <SeriesPanel key={x.id} s={x} fallback={(data.attributions ?? []).join("; ") || vi.sourcesDefault} />
         ))}
       </div>
       {data.market === "btc" && (

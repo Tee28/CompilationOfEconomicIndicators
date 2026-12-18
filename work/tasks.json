@@ -340,6 +340,112 @@
    "note": "",
    "created": "2026-12-17T23:56:24",
    "updated": "2026-12-18T00:42:16"
+  },
+  {
+   "id": "T018",
+   "title": "B2 log->simple return conversion (expm1) all markets: narrative.ret, web fmtPct, tests, fixtures",
+   "owner": "platform-engineer",
+   "deps": [],
+   "inputs": [
+    "docs/risk/btc-redteam.md",
+    "src/econ/publish/narrative.py"
+   ],
+   "outputs": [
+    "src/econ/publish/narrative.py",
+    "web/src/lib"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-18T01:27:00",
+   "updated": "2026-12-18T01:40:17"
+  },
+  {
+   "id": "T019",
+   "title": "N007 load_env in cmd_fetch + offline test",
+   "owner": "data-engineer",
+   "deps": [],
+   "inputs": [
+    "src/econ/connectors/__init__.py"
+   ],
+   "outputs": [
+    "src/econ/connectors/__init__.py",
+    "tests"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-18T01:27:00",
+   "updated": "2026-12-18T01:40:18"
+  },
+  {
+   "id": "T020",
+   "title": "B1/B4 quant: skill_state criteria from model card + climatology bands (full history, log->expm1) in models/run.py, config/models.yaml, model card",
+   "owner": "quant-researcher",
+   "deps": [],
+   "inputs": [
+    "docs/risk/btc-redteam.md",
+    "config/models.yaml"
+   ],
+   "outputs": [
+    "src/econ/models/run.py",
+    "config/models.yaml",
+    "docs/models/btc-composite-ridge.md"
+   ],
+   "status": "done",
+   "note": "skill_state + climatology in reports[hk]; btc medium band = full-history climatology; 9/10 market-horizons no_skill",
+   "created": "2026-12-18T01:40:18",
+   "updated": "2026-12-18T01:53:25"
+  },
+  {
+   "id": "T021",
+   "title": "B1 schema+publish: generic no_skill state, schema minor bump, gen:types, narrative selection, B5 attribution",
+   "owner": "platform-engineer",
+   "deps": [
+    "T020"
+   ],
+   "inputs": [
+    "T020"
+   ],
+   "outputs": [
+    "src/econ/schemas.py",
+    "src/econ/publish"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-18T01:40:18",
+   "updated": "2026-12-18T02:16:39"
+  },
+  {
+   "id": "T022",
+   "title": "B1/B3 VI phrases: no_skill short/medium, climatology band, scenario/skew without contradiction",
+   "owner": "content-editor",
+   "deps": [],
+   "inputs": [
+    "docs/risk/btc-redteam.md"
+   ],
+   "outputs": [
+    "rulebook/phrases.vi.yaml"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-18T01:53:25",
+   "updated": "2026-12-18T02:16:39"
+  },
+  {
+   "id": "T023",
+   "title": "Web: handle nullable p_up, no_skill state, base_rate, climatology label, footer attributions, tests, fixtures",
+   "owner": "frontend-engineer",
+   "deps": [],
+   "inputs": [
+    "src/econ/schemas.py",
+    "web/src/types"
+   ],
+   "outputs": [
+    "web/src"
+   ],
+   "status": "done",
+   "note": "",
+   "created": "2026-12-18T02:16:39",
+   "updated": "2026-12-18T02:18:05"
   }
  ]
 }
